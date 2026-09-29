@@ -1,4 +1,4 @@
-# =============================================================================
+﻿# =============================================================================
 # Sub2API Docker Compose Configuration
 # =============================================================================
 # Quick Start:
@@ -20,7 +20,7 @@ services:
     build:
       context: ..
       dockerfile: deploy/Dockerfile
-    image: weishaw/sub2api:local
+    image: weishaw/sub2api:dola
     container_name: sub2api
     restart: unless-stopped
     security_opt:
