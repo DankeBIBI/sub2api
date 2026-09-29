@@ -364,10 +364,10 @@ func registerAccountRoutes(admin *gin.RouterGroup, h *handler.Handlers, stepUpAu
 		accounts.POST("/upstream-billing-probe/batch", h.Admin.Account.ProbeUpstreamBillingBatch)
 		accounts.GET("/ollama-cloud-usage/settings", h.Admin.Account.GetOllamaCloudUsageSettings)
 		accounts.PUT("/ollama-cloud-usage/settings", h.Admin.Account.UpdateOllamaCloudUsageSettings)
-	// dola：服务端生成设备指纹，管理员只贴 cookie（形态对齐 image2api）
-	accounts.POST("/dola/import-cookie", h.Admin.Dola.ImportCookie)
-	accounts.POST("/:id/dola/check", h.Admin.Dola.CheckAccount)
-	accounts.GET("/:id", h.Admin.Account.GetByID)
+		// dola：服务端生成设备指纹，管理员只贴 cookie（形态对齐 image2api）
+		accounts.POST("/dola/import-cookie", h.Admin.Dola.ImportCookie)
+		accounts.POST("/:id/dola/check", h.Admin.Dola.CheckAccount)
+		accounts.GET("/:id", h.Admin.Account.GetByID)
 		accounts.POST("", h.Admin.Account.Create)
 		accounts.POST("/:id/duplicate", h.Admin.Account.Duplicate)
 		accounts.POST("/check-mixed-channel", h.Admin.Account.CheckMixedChannel)
