@@ -48,6 +48,7 @@ func ProvideAdminHandlers(
 	complianceHandler *admin.ComplianceHandler,
 	auditLogHandler *admin.AuditLogHandler,
 	modelTiersHandler *admin.ModelTiersHandler,
+	dolaHandler *admin.DolaHandler,
 	upstreamBillingProbe *service.UpstreamBillingProbeService,
 	ollamaCloudUsage *service.OllamaCloudUsageService,
 ) *AdminHandlers {
@@ -91,6 +92,7 @@ func ProvideAdminHandlers(
 		Compliance:             complianceHandler,
 		AuditLog:               auditLogHandler,
 		ModelTiers:             modelTiersHandler,
+		Dola:                   dolaHandler,
 	}
 }
 
@@ -289,6 +291,7 @@ var ProviderSet = wire.NewSet(
 	admin.NewPaymentHandler,
 	admin.NewAffiliateHandler,
 	admin.NewModelTiersHandler,
+	admin.NewDolaHandler,
 	admin.NewComplianceHandler,
 	admin.NewAuditLogHandler,
 

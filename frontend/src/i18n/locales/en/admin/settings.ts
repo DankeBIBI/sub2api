@@ -1024,6 +1024,23 @@ export default {
         saveFailed: 'Failed to save model tiers',
         loadFailed: 'Failed to load model tiers'
       },
+      dolaBridge: {
+        title: 'Dola Signing Bridge',
+        description:
+          'Emergency setting: only needed when the built-in goja signer cannot produce a valid a_bogus — point it at a Chrome bridge that holds a live session',
+        warning:
+          'Leave empty in normal operation. The bridge needs a real browser kept logged in, which is costly to maintain. Enable it only when local signing genuinely fails.',
+        url: 'Bridge URL',
+        urlPlaceholder: 'http://127.0.0.1:8787',
+        urlHint: 'Leave empty to disable the bridge and use the built-in local signer. Changes take effect immediately.',
+        test: 'Test connectivity',
+        notTested: 'Not tested yet',
+        enabled: 'Signing bridge enabled',
+        disabled: 'Signing bridge disabled — using the built-in local signer',
+        saveFailed: 'Failed to save the signing bridge config',
+        testFailed: 'Failed to test the signing bridge',
+        loadFailed: 'Failed to load the signing bridge config'
+      },
       overloadCooldown: {
         title: '529 Overload Cooldown',
         description: 'Configure account scheduling pause strategy when upstream returns 529 (overloaded)',

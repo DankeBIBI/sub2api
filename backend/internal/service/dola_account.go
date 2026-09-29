@@ -23,6 +23,12 @@ const (
 	dolaCredentialRegion   = "region"
 	dolaDefaultRegion      = "HK"
 	dolaCredentialProxyURL = "proxy_url"
+	// dolaCredentialRiskState 记录导入时判定的风控态。
+	// 存在凭据里而不是 extra：它属于「cookie 本身的属性」，
+	// 换 cookie 时应一并刷新。
+	dolaCredentialRiskState = "dola_risk_state"
+	// dolaCredentialRiskNote 是风控态的人话说明。
+	dolaCredentialRiskNote = "dola_risk_note"
 )
 
 // DolaDailyLimitSeedance20 是 dola-seedance-2.0 单账号单日免费生成次数。

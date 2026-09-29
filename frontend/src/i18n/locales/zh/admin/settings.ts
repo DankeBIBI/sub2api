@@ -1018,6 +1018,21 @@ export default {
         saveFailed: '保存模型档位失败',
         loadFailed: '加载模型档位失败'
       },
+      dolaBridge: {
+        title: 'Dola 签名桥',
+        description: '应急配置：仅在本地 goja 签不出合法 a_bogus 时，才需要指定一个带登录态的 Chrome 桥',
+        warning: '常态下请留空。桥需要一台真实浏览器并保持登录态，维护成本高；只有本地签名确实失败时才启用。',
+        url: '桥地址',
+        urlPlaceholder: 'http://127.0.0.1:8787',
+        urlHint: '留空表示关闭桥，使用内置本地签名。修改后立即生效。',
+        test: '测试连通性',
+        notTested: '尚未测试',
+        enabled: '已启用签名桥',
+        disabled: '已关闭签名桥，使用内置本地签名',
+        saveFailed: '保存签名桥配置失败',
+        testFailed: '测试签名桥失败',
+        loadFailed: '加载签名桥配置失败'
+      },
       overloadCooldown: {
         title: '529 过载冷却',
         description: '配置上游返回 529（过载）时的账号调度暂停策略',

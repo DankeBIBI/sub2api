@@ -44,6 +44,7 @@ type AdminHandlers struct {
 	Compliance             *admin.ComplianceHandler
 	AuditLog               *admin.AuditLogHandler
 	ModelTiers             *admin.ModelTiersHandler
+	Dola                   *admin.DolaHandler
 }
 
 // Handlers contains all HTTP handlers

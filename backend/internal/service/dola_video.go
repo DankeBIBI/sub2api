@@ -138,6 +138,8 @@ type DolaVideoService struct {
 	platformProxy string
 	// resolveProxy 惰性读取平台代理，由 wire 注入（依赖 settings 表）。
 	resolveProxy func(ctx context.Context) string
+	// resolveBridge 惰性读取浏览器签名桥地址（应急手段，常态为空）。
+	resolveBridge func(ctx context.Context) string
 	// newClient 抽成字段是为了按代理切换 client，同时给测试留注入点。
 	newClient func() *dola.Client
 }
@@ -341,12 +343,15 @@ func (s *DolaVideoService) clientForAccount(ctx context.Context, acc *Account) *
 		proxy = s.resolvePlatformProxy(ctx)
 	}
 
-	if proxy == "" {
+	bridge := s.currentBridge(ctx)
+
+	if proxy == "" && bridge == "" {
 		return s.newClient()
 	}
 
 	client := s.newClient()
 	client.SetProxy(proxy)
+	client.SetBridgeURL(bridge)
 
 	return client
 }

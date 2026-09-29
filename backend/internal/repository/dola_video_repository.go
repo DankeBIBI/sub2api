@@ -196,6 +196,42 @@ func (r *DolaVideoRepository) ReassignAccount(ctx context.Context, taskID string
 	})
 }
 
+// UpdateDolaCheckResult 把探测结果写回 accounts.extra。
+//
+// 只写 dola_* 键，不碰其它 extra 内容：extra 是共享 JSON，
+// 整体覆盖会丢掉渠道配置等其它平台写入的字段。
+func (r *DolaVideoRepository) UpdateDolaCheckResult(
+	ctx context.Context,
+	accountID int64,
+	extra map[string]any,
+) error {
+	if len(extra) == 0 {
+		return nil
+	}
+
+	row, err := r.client.Account.Get(ctx, accountID)
+	if err != nil {
+		return fmt.Errorf("dola: 读取账号失败: %w", err)
+	}
+
+	merged := make(map[string]any)
+	if row.Extra != nil {
+		// 先铺原有值，再用新值覆盖。
+		for key, value := range row.Extra {
+			merged[key] = value
+		}
+	}
+	for key, value := range extra {
+		merged[key] = value
+	}
+
+	if _, err := row.Update().SetExtra(merged).Save(ctx); err != nil {
+		return fmt.Errorf("dola: 写回探测结果失败: %w", err)
+	}
+
+	return nil
+}
+
 // patch 统一的单行更新封装。
 //
 // 先 Query 再 UpdateOneID：Update().Where() 在 affected rows = 0 时不报错，

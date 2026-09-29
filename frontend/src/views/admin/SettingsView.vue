@@ -206,6 +206,9 @@
           <!-- 模型档位（画幅 / 时长 / 参考图） -->
           <ModelTiersCard />
 
+          <!-- Dola 签名桥（应急手段，常态关闭） -->
+          <DolaBridgeCard />
+
           <!-- Overload Cooldown (529) Settings -->
           <div class="card">
             <div
@@ -8817,6 +8820,7 @@ import BackupSettings from "@/views/admin/BackupView.vue";
 import EmailTemplateEditor from "@/views/admin/settings/EmailTemplateEditor.vue";
 import OpenAIFastPolicyUserSelector from "@/views/admin/settings/OpenAIFastPolicyUserSelector.vue";
 import ModelTiersCard from "@/views/admin/settings/ModelTiersCard.vue";
+import DolaBridgeCard from "@/views/admin/settings/DolaBridgeCard.vue";
 import { useClipboard } from "@/composables/useClipboard";
 import {
   useStepUp,

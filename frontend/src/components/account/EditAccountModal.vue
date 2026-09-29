@@ -172,7 +172,7 @@
           <p class="input-hint">{{ t('admin.accounts.leaveEmptyToKeep') }}</p>
         </div>
 
-        <!-- Dola 凭据：登录态 Cookie + 设备指纹 -->
+        <!-- Dola 凭据：只贴 Cookie（设备指纹由服务端生成）+ 登录态检测 -->
         <div v-if="account.platform === 'dola'" class="space-y-4" data-testid="dola-edit-credentials">
           <div>
             <label class="input-label" for="edit-dola-cookie">
@@ -189,55 +189,22 @@
             <p class="input-hint">{{ t('admin.accounts.dola.cookieEditHint') }}</p>
           </div>
 
+          <div class="flex items-center gap-3">
+            <button
+              type="button"
+              class="btn btn-secondary btn-sm"
+              :disabled="dolaChecking"
+              data-testid="dola-check"
+              @click="handleDolaCheck"
+            >
+              {{ dolaChecking ? t('admin.accounts.dola.checking') : t('admin.accounts.dola.check') }}
+            </button>
+            <span v-if="dolaCheckNote" class="text-xs text-gray-600 dark:text-gray-400">
+              {{ dolaCheckNote }}
+            </span>
+          </div>
+
           <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div>
-              <label class="input-label" for="edit-dola-device-id">
-                {{ t('admin.accounts.dola.deviceId') }}
-              </label>
-              <input
-                id="edit-dola-device-id"
-                v-model.trim="editDolaDeviceId"
-                type="text"
-                class="input font-mono"
-                data-testid="edit-dola-device-id"
-              />
-            </div>
-            <div>
-              <label class="input-label" for="edit-dola-web-id">
-                {{ t('admin.accounts.dola.webId') }}
-              </label>
-              <input
-                id="edit-dola-web-id"
-                v-model.trim="editDolaWebId"
-                type="text"
-                class="input font-mono"
-                data-testid="edit-dola-web-id"
-              />
-            </div>
-            <div>
-              <label class="input-label" for="edit-dola-tea-uuid">
-                {{ t('admin.accounts.dola.teaUuid') }}
-              </label>
-              <input
-                id="edit-dola-tea-uuid"
-                v-model.trim="editDolaTeaUuid"
-                type="text"
-                class="input font-mono"
-                data-testid="edit-dola-tea-uuid"
-              />
-            </div>
-            <div>
-              <label class="input-label" for="edit-dola-web-tab-id">
-                {{ t('admin.accounts.dola.webTabId') }}
-              </label>
-              <input
-                id="edit-dola-web-tab-id"
-                v-model.trim="editDolaWebTabId"
-                type="text"
-                class="input font-mono"
-                data-testid="edit-dola-web-tab-id"
-              />
-            </div>
             <div>
               <label class="input-label" for="edit-dola-region">
                 {{ t('admin.accounts.dola.region') }}
@@ -2968,6 +2935,8 @@ import { useI18n } from 'vue-i18n'
 import { useAppStore } from '@/stores/app'
 import { useAuthStore } from '@/stores/auth'
 import { adminAPI } from '@/api/admin'
+import { checkDolaAccount } from '@/api/admin/dola'
+import { extractApiErrorMessage } from '@/utils/apiError'
 import { useQuotaNotifyState } from '@/composables/useQuotaNotifyState'
 import type {
   Account,
@@ -3126,14 +3095,53 @@ const editAccountMode = ref<CnAccountMode>('payg')
 // 智谱团队版 Coding Plan：组织/项目 ID，写入 credentials 供额度探测切换团队端点
 const editZhipuOrganization = ref('')
 const editZhipuProject = ref('')
-// Dola 凭据：cookie 已脱敏不会回填（留空 = 不改），设备指纹会回填供编辑。
+// Dola 凭据：cookie 已脱敏不会回填（留空 = 不改）。
+// 设备指纹由服务端生成，不在前端编辑。
 const editDolaCookie = ref('')
-const editDolaDeviceId = ref('')
-const editDolaWebId = ref('')
-const editDolaTeaUuid = ref('')
-const editDolaWebTabId = ref('')
 const editDolaRegion = ref('')
 const editDolaProxyUrl = ref('')
+// 登录态检测结果
+const dolaChecking = ref(false)
+const dolaCheckNote = ref('')
+
+/** 对当前账号做 dola 登录态检测。 */
+async function handleDolaCheck() {
+  const account = props.account
+  if (!account) {
+    return
+  }
+
+  dolaChecking.value = true
+  dolaCheckNote.value = ''
+  try {
+    const result = await checkDolaAccount(account.id)
+    const parts: string[] = []
+
+    if (!result.logged_in) {
+      parts.push(t('admin.accounts.dola.guest'))
+    } else if (result.risk_state === 'risk_controlled') {
+      parts.push(result.risk_note || t('admin.accounts.dola.riskControlled'))
+    } else {
+      parts.push(t('admin.accounts.dola.loggedIn'))
+      parts.push(
+        result.remaining_quota >= 0
+          ? t('admin.accounts.dola.remainingQuota', { count: result.remaining_quota })
+          : t('admin.accounts.dola.quotaUnknown'),
+      )
+    }
+    if (result.note) {
+      parts.push(result.note)
+    }
+
+    dolaCheckNote.value = parts.join(' · ')
+  } catch (error) {
+    appStore.showError(
+      extractApiErrorMessage(error, t('admin.accounts.dola.checkFailed')),
+    )
+  } finally {
+    dolaChecking.value = false
+  }
+}
 const editAdaptiveBaseUrls = ref<Record<CnNativeApiProtocol, string>>({
   chat_completions: '',
   anthropic: '',
@@ -4097,12 +4105,9 @@ const syncFormFromAccount = (newAccount: Account | null) => {
       const readText = (key: string): string =>
         typeof credentials[key] === 'string' ? String(credentials[key]) : ''
       editDolaCookie.value = ''
-      editDolaDeviceId.value = readText('device_id')
-      editDolaWebId.value = readText('web_id')
-      editDolaTeaUuid.value = readText('tea_uuid')
-      editDolaWebTabId.value = readText('web_tab_id')
       editDolaRegion.value = readText('region')
       editDolaProxyUrl.value = readText('proxy_url')
+      dolaCheckNote.value = ''
     }
     const platformDefaultUrl =
       newAccount.platform === 'openai'
@@ -4838,15 +4843,11 @@ const handleSubmit = async () => {
         }
 
         for (const [field, value] of [
-          ['device_id', editDolaDeviceId.value],
-          ['web_id', editDolaWebId.value],
-          ['tea_uuid', editDolaTeaUuid.value],
-          ['web_tab_id', editDolaWebTabId.value],
           ['region', editDolaRegion.value],
-          ['proxy_url', editDolaProxyUrl.value]
+          ['proxy_url', editDolaProxyUrl.value],
         ] as const) {
           const text = value.trim()
-          // 留空 = 保持原值；设备指纹是后端强校验项，不能被「清空」成空串。
+          // 留空 = 保持原值；不能被「清空」成空串（区域/代理有服务端兜底）。
           if (text) {
             newCredentials[field] = text
           }

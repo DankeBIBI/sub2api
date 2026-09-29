@@ -364,7 +364,10 @@ func registerAccountRoutes(admin *gin.RouterGroup, h *handler.Handlers, stepUpAu
 		accounts.POST("/upstream-billing-probe/batch", h.Admin.Account.ProbeUpstreamBillingBatch)
 		accounts.GET("/ollama-cloud-usage/settings", h.Admin.Account.GetOllamaCloudUsageSettings)
 		accounts.PUT("/ollama-cloud-usage/settings", h.Admin.Account.UpdateOllamaCloudUsageSettings)
-		accounts.GET("/:id", h.Admin.Account.GetByID)
+	// dola：服务端生成设备指纹，管理员只贴 cookie（形态对齐 image2api）
+	accounts.POST("/dola/import-cookie", h.Admin.Dola.ImportCookie)
+	accounts.POST("/:id/dola/check", h.Admin.Dola.CheckAccount)
+	accounts.GET("/:id", h.Admin.Account.GetByID)
 		accounts.POST("", h.Admin.Account.Create)
 		accounts.POST("/:id/duplicate", h.Admin.Account.Duplicate)
 		accounts.POST("/check-mixed-channel", h.Admin.Account.CheckMixedChannel)
@@ -561,6 +564,10 @@ func registerSettingsRoutes(admin *gin.RouterGroup, h *handler.Handlers) {
 		// 通用 KV：前端要按模型逐项编辑，通用 KV 只能整体覆盖一个字符串。
 		adminSettings.GET("/model-tiers", h.Admin.ModelTiers.GetModelTiers)
 		adminSettings.PUT("/model-tiers", h.Admin.ModelTiers.UpdateModelTiers)
+		// dola 签名桥（应急手段，常态关闭）
+		adminSettings.GET("/dola-bridge", h.Admin.Dola.GetBridge)
+		adminSettings.PUT("/dola-bridge", h.Admin.Dola.UpdateBridge)
+		adminSettings.POST("/dola-bridge/test", h.Admin.Dola.TestBridge)
 		adminSettings.POST("/test-smtp", h.Admin.Setting.TestSMTPConnection)
 		adminSettings.POST("/send-test-email", h.Admin.Setting.SendTestEmail)
 		adminSettings.GET("/email-templates", h.Admin.Setting.ListEmailTemplates)
