@@ -16,6 +16,36 @@ export interface DefaultSubscriptionSetting {
   validity_days: number;
 }
 
+// ── 模型档位类型 ────────────────────────────────────────────────────
+/**
+ * 单个模型的可配档位。
+ *
+ * 内置默认值来自 dola 06 文档的实测记录，**不是**上游接口的权威声明；
+ * 上游调整能力后不会自动跟随，需要管理员在这里校准。
+ */
+export interface ModelTiers {
+  /** 支持的画幅比例，如 16:9 / 9:16 / 1:1 */
+  ratios: string[]
+  /** 支持的分辨率标签（展示用） */
+  resolutions: string[]
+  /** 支持的时长档位（秒） */
+  durations: number[]
+  /** 参考图模式：none = 纯文生视频，image = 支持首帧参考图 */
+  reference_mode: 'none' | 'image'
+  /** 参考图数量上限，0 表示不支持 */
+  max_reference_images: number
+}
+
+/** 模型名 → 档位 */
+export type ModelTiersCatalog = Record<string, ModelTiers>
+
+export interface ModelTiersResponse {
+  /** 当前生效的完整目录（内置 + 覆盖） */
+  catalog: ModelTiersCatalog
+  /** 内置默认值，用于标注哪些是系统默认 */
+  builtins: ModelTiersCatalog
+}
+
 // ── 平台限额类型 ──────────────────────────────────────────────────
 export type PlatformType = "anthropic" | "openai" | "gemini" | "antigravity" | "grok"
 export type QuotaWindowType = "daily" | "weekly" | "monthly"
@@ -1554,6 +1584,30 @@ export async function resetWebSearchUsage(payload: {
   );
 }
 
+// ── 模型档位 ────────────────────────────────────────────────────────
+
+/** 读取当前生效的模型档位目录 */
+export async function getModelTiers(): Promise<ModelTiersResponse> {
+  const { data } = await apiClient.get<ModelTiersResponse>("/admin/settings/model-tiers");
+
+  return data;
+}
+
+/**
+ * 保存模型档位。
+ *
+ * 只提交需要覆盖的模型；传空对象等价于「清空自定义、回到内置默认」。
+ */
+export async function updateModelTiers(
+  catalog: ModelTiersCatalog,
+): Promise<ModelTiersResponse> {
+  const { data } = await apiClient.put<ModelTiersResponse>("/admin/settings/model-tiers", {
+    catalog,
+  });
+
+  return data;
+}
+
 export const settingsAPI = {
   getSettings,
   updateSettings,
@@ -1583,6 +1637,8 @@ export const settingsAPI = {
   updateWebSearchEmulationConfig,
   testWebSearchEmulation,
   resetWebSearchUsage,
+  getModelTiers,
+  updateModelTiers,
 };
 
 export default settingsAPI;

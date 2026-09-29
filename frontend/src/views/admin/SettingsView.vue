@@ -203,6 +203,9 @@
 
         <!-- Tab: Gateway -->
         <div v-show="activeTab === 'gateway'" class="space-y-6">
+          <!-- 模型档位（画幅 / 时长 / 参考图） -->
+          <ModelTiersCard />
+
           <!-- Overload Cooldown (529) Settings -->
           <div class="card">
             <div
@@ -8813,6 +8816,7 @@ import ImageUpload from "@/components/common/ImageUpload.vue";
 import BackupSettings from "@/views/admin/BackupView.vue";
 import EmailTemplateEditor from "@/views/admin/settings/EmailTemplateEditor.vue";
 import OpenAIFastPolicyUserSelector from "@/views/admin/settings/OpenAIFastPolicyUserSelector.vue";
+import ModelTiersCard from "@/views/admin/settings/ModelTiersCard.vue";
 import { useClipboard } from "@/composables/useClipboard";
 import {
   useStepUp,
