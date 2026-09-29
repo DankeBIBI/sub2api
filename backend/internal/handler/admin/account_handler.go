@@ -831,6 +831,14 @@ func (h *AccountHandler) Create(c *gin.Context) {
 		response.ErrorFrom(c, err)
 		return
 	}
+	// dola 账号靠 cookie 登录态 + 设备指纹鉴权，缺项直接不可用。
+	// 在入库前拦掉，比让管理员建完号再去看「为什么一直不出片」友好得多。
+	if req.Platform == service.PlatformDola {
+		if err := service.ValidateDolaCredentials(req.Credentials); err != nil {
+			response.BadRequest(c, err.Error())
+			return
+		}
+	}
 	if req.RateMultiplier != nil && *req.RateMultiplier < 0 {
 		response.BadRequest(c, "rate_multiplier must be >= 0")
 		return
@@ -1423,6 +1431,14 @@ func (h *AccountHandler) ApplyOAuthCredentials(c *gin.Context) {
 	if err := service.ValidateOpenAILongContextBillingExtra(existing.Platform, req.Extra); err != nil {
 		response.ErrorFrom(c, err)
 		return
+	}
+	// dola 账号更新时同样校验凭据：改一半的凭据比不改更危险，
+	// 因为它会通过「已配置」检查但在生成时才失败。
+	if existing.Platform == service.PlatformDola && len(req.Credentials) > 0 {
+		if err := service.ValidateDolaCredentials(req.Credentials); err != nil {
+			response.BadRequest(c, err.Error())
+			return
+		}
 	}
 
 	// Drop SSO/password residue; re-auth must leave only OAuth tokens on disk.

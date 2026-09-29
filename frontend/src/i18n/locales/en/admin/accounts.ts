@@ -973,6 +973,34 @@ export default {
       bedrockForceGlobalHint: 'When enabled, model IDs use the global. prefix (e.g. global.anthropic.claude-...), routing requests to any supported region worldwide for higher availability',
       bedrockAccessKeyIdRequired: 'Please enter AWS Access Key ID',
       bedrockSecretAccessKeyRequired: 'Please enter AWS Secret Access Key',
+      dola: {
+        cookie: 'Login Cookie',
+        cookiePlaceholder: 'sessionid=...; sid_guard=...; sessionid_ss=...',
+        cookieHint:
+          'After signing in to dola.com, copy the whole Cookie request header from devtools. Required fields: sessionid, sid_guard, sessionid_ss, passport_auth_status_ss, uid_tt_ss, odin_tt. Missing any of them degrades the account to guest state — it can chat but will never produce a video.',
+        cookieEditHint:
+          'The cookie is redacted and not shown; leave it empty to keep it unchanged. Only paste a new one when the session expires.',
+        leaveEmptyToKeep: 'Leave empty to keep the existing value.',
+        cookieRequired: 'Enter the dola login cookie',
+        notApiKeyPlatform: 'Dola authenticates with a login cookie, not an API key',
+        deviceId: 'Device ID (device_id)',
+        digitIdPlaceholder: '19 digits',
+        deviceIdHint:
+          '19 digits. Must come from the same browser session as the cookie; do not regenerate for every new account.',
+        webId: 'Web ID (web_id)',
+        teaUuid: 'Tea UUID (tea_uuid)',
+        webTabId: 'Web Tab ID (web_tab_id)',
+        region: 'Region (region)',
+        regionHint: 'Defaults to HK. dola is an overseas site; a wrong region or a domestic exit IP triggers risk control.',
+        proxyUrl: 'Account proxy (proxy_url)',
+        proxyPlaceholder: 'http://user:pass@host:port or socks5://...',
+        proxyHint:
+          'Leave empty to use the platform proxy. dola requires an overseas exit, and the account cookie is bound to the exit IP — changing IPs also triggers risk control.',
+        regenerate: 'Generate device IDs',
+        regenerateHint:
+          'Regenerating makes upstream see "same account, new device". Use only on first setup or when the device is known to be stale.',
+        credentialsRequired: 'Fill in the cookie and all four device fingerprint fields'
+      },
       bedrockRegionRequired: 'Please select AWS Region',
       bedrockSessionTokenHint: 'Optional, for temporary credentials',
       bedrockSecretKeyLeaveEmpty: 'Leave empty to keep current key',

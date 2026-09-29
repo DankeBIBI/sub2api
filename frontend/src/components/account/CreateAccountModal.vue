@@ -203,6 +203,148 @@
             DeepSeek
           </button>
         </div>
+        <!-- Dola：仅视频平台，凭据是浏览器登录态 cookie + 设备指纹 -->
+        <div class="mt-2 flex flex-wrap rounded-lg bg-gray-100 p-1 dark:bg-dark-700">
+          <button
+            type="button"
+            data-testid="platform-dola"
+            @click="selectDolaPlatform"
+            :class="[
+              'flex flex-1 items-center justify-center gap-2 rounded-md px-4 py-2.5 text-sm font-medium transition-all',
+              form.platform === 'dola'
+                ? 'bg-white text-indigo-600 shadow-sm dark:bg-dark-600 dark:text-indigo-400'
+                : 'text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-200'
+            ]"
+          >
+            <Icon name="play" size="sm" />
+            Dola
+          </button>
+        </div>
+      </div>
+
+      <!-- Dola 凭据录入：浏览器登录态 cookie + 设备指纹
+           dola 不是 API Key 平台，上游靠 cookie 里的登录态字段鉴权，
+           且必须与一组设备指纹绑定使用。任一项缺失都会退化成访客态：
+           能登录、能对话，但永远不会出片。 -->
+      <div v-if="form.platform === 'dola'" class="mt-4 space-y-4" data-testid="dola-credentials">
+        <div>
+          <label class="input-label" for="dola-cookie">
+            {{ t('admin.accounts.dola.cookie') }}
+            <span class="text-red-500">*</span>
+          </label>
+          <textarea
+            id="dola-cookie"
+            v-model="dolaCookie"
+            rows="4"
+            required
+            class="input font-mono text-xs"
+            :placeholder="t('admin.accounts.dola.cookiePlaceholder')"
+            data-testid="dola-cookie"
+          ></textarea>
+          <p class="input-hint">{{ t('admin.accounts.dola.cookieHint') }}</p>
+        </div>
+
+        <div>
+          <label class="input-label" for="dola-device-id">
+            {{ t('admin.accounts.dola.deviceId') }}
+            <span class="text-red-500">*</span>
+          </label>
+          <div class="flex gap-2">
+            <input
+              id="dola-device-id"
+              v-model.trim="dolaDeviceId"
+              type="text"
+              required
+              class="input font-mono"
+              :placeholder="t('admin.accounts.dola.digitIdPlaceholder')"
+              data-testid="dola-device-id"
+            />
+            <button
+              type="button"
+              class="btn btn-secondary btn-sm shrink-0"
+              :title="t('admin.accounts.dola.regenerateHint')"
+              data-testid="dola-generate-ids"
+              @click="generateDolaIds"
+            >
+              {{ t('admin.accounts.dola.regenerate') }}
+            </button>
+          </div>
+          <p class="input-hint">{{ t('admin.accounts.dola.deviceIdHint') }}</p>
+        </div>
+
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div>
+            <label class="input-label" for="dola-web-id">
+              {{ t('admin.accounts.dola.webId') }}
+              <span class="text-red-500">*</span>
+            </label>
+            <input
+              id="dola-web-id"
+              v-model.trim="dolaWebId"
+              type="text"
+              required
+              class="input font-mono"
+              data-testid="dola-web-id"
+            />
+          </div>
+          <div>
+            <label class="input-label" for="dola-tea-uuid">
+              {{ t('admin.accounts.dola.teaUuid') }}
+              <span class="text-red-500">*</span>
+            </label>
+            <input
+              id="dola-tea-uuid"
+              v-model.trim="dolaTeaUuid"
+              type="text"
+              required
+              class="input font-mono"
+              data-testid="dola-tea-uuid"
+            />
+          </div>
+          <div>
+            <label class="input-label" for="dola-web-tab-id">
+              {{ t('admin.accounts.dola.webTabId') }}
+              <span class="text-red-500">*</span>
+            </label>
+            <input
+              id="dola-web-tab-id"
+              v-model.trim="dolaWebTabId"
+              type="text"
+              required
+              class="input font-mono"
+              data-testid="dola-web-tab-id"
+            />
+          </div>
+          <div>
+            <label class="input-label" for="dola-region">
+              {{ t('admin.accounts.dola.region') }}
+            </label>
+            <input
+              id="dola-region"
+              v-model.trim="dolaRegion"
+              type="text"
+              class="input font-mono"
+              placeholder="HK"
+              data-testid="dola-region"
+            />
+            <p class="input-hint">{{ t('admin.accounts.dola.regionHint') }}</p>
+          </div>
+        </div>
+
+        <div>
+          <label class="input-label" for="dola-proxy">
+            {{ t('admin.accounts.dola.proxyUrl') }}
+          </label>
+          <input
+            id="dola-proxy"
+            v-model.trim="dolaProxyUrl"
+            type="text"
+            class="input font-mono"
+            :placeholder="t('admin.accounts.dola.proxyPlaceholder')"
+            data-testid="dola-proxy"
+          />
+          <p class="input-hint">{{ t('admin.accounts.dola.proxyHint') }}</p>
+        </div>
       </div>
 
       <!-- Account Type Selection (Anthropic) -->
@@ -4090,6 +4232,104 @@ function selectCNPlatform(platform: 'kimi' | 'zhipu' | 'deepseek') {
   apiKeyBaseUrl.value = defaultCNBaseUrl(platform, accountMode.value, apiProtocol.value)
   resetAdaptiveBaseUrls(platform, accountMode.value)
 }
+
+// ── Dola 凭据表单状态 ───────────────────────────────────────────────
+// dola 是浏览器登录态平台：鉴权靠 cookie，身份靠设备指纹。两者缺一不可，
+// 所以表单字段与其它平台的 api_key 不是一回事，单独维护一组 ref。
+const dolaCookie = ref('')
+const dolaDeviceId = ref('')
+const dolaWebId = ref('')
+const dolaTeaUuid = ref('')
+const dolaWebTabId = ref('')
+const dolaRegion = ref('HK')
+const dolaProxyUrl = ref('')
+
+/** 生成 19 位数字 ID，与 dola 浏览器端形态一致。 */
+function randomDolaDigitId(): string {
+  let out = ''
+  for (let i = 0; i < 19; i += 1) {
+    out += Math.floor(Math.random() * 10).toString()
+  }
+
+  return out
+}
+
+/** 生成 UUID v4 形态的字符串（web_tab_id 用）。 */
+function randomDolaUuid(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID()
+  }
+
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (char) => {
+    const random = (Math.random() * 16) | 0
+    const value = char === 'x' ? random : (random & 0x3) | 0x8
+
+    return value.toString(16)
+  })
+}
+
+/**
+ * 一键生成整套设备指纹。
+ *
+ * 前提：必须与 cookie 来自**同一个浏览器会话**。重新生成会让上游看到一个
+ * 「同一账号换了台新设备」，多账号共用同一套指纹也会被关联识别。
+ * 因此按钮旁写明了这一点。
+ */
+function generateDolaIds() {
+  dolaDeviceId.value = randomDolaDigitId()
+  dolaWebId.value = randomDolaDigitId()
+  dolaTeaUuid.value = randomDolaDigitId()
+  dolaWebTabId.value = randomDolaUuid()
+}
+
+/** 切换到 dola 平台：清掉 apikey 类字段，避免把无关凭据带进去。 */
+function selectDolaPlatform() {
+  form.platform = 'dola'
+  form.type = 'apikey'
+  accountCategory.value = 'apikey'
+  apiKeyValue.value = ''
+  apiKeyBaseUrl.value = ''
+  if (!dolaDeviceId.value) {
+    generateDolaIds()
+  }
+}
+
+/** 切换到其它平台时清空 dola 字段。 */
+function clearDolaCredentials() {
+  dolaCookie.value = ''
+  dolaDeviceId.value = ''
+  dolaWebId.value = ''
+  dolaTeaUuid.value = ''
+  dolaWebTabId.value = ''
+  dolaRegion.value = 'HK'
+  dolaProxyUrl.value = ''
+}
+
+// 平台切走时清掉 dola 凭据：cookie 属于上一个平台，留着只会在提交时被误发。
+watch(
+  () => form.platform,
+  (platform) => {
+    if (platform !== 'dola') {
+      clearDolaCredentials()
+    }
+  }
+)
+
+/**
+ * 校验 dola 凭据。
+ *
+ * 不校验格式，只校验非空：格式判断会误杀（比如 cookie 里的字段顺序、
+ * 风控态的判断都该由后端负责并给出可读原因），前端硬判只会给出
+ * 「格式错误」这种没法定位的提示。
+ */
+function validateDolaCredentials(): boolean {
+  if (!dolaCookie.value.trim()) return false
+  if (!dolaDeviceId.value.trim()) return false
+  if (!dolaWebId.value.trim()) return false
+  if (!dolaTeaUuid.value.trim()) return false
+
+  return Boolean(dolaWebTabId.value.trim())
+}
 // 账号类型 / 协议变更时同步默认 base url。
 watch(accountMode, (mode, previousMode) => {
   if (!isCNPlatform.value) return
@@ -5415,6 +5655,42 @@ const handleSubmit = async () => {
       return
     }
     step.value = 2
+    return
+  }
+
+  // Dola：浏览器登录态平台，凭据是 cookie + 设备指纹，字段与 apikey 类平台完全不同。
+  if (form.platform === 'dola') {
+    if (!form.name.trim()) {
+      appStore.showError(t('admin.accounts.pleaseEnterAccountName'))
+      return
+    }
+    if (!validateDolaCredentials()) {
+      appStore.showError(t('admin.accounts.dola.credentialsRequired'))
+      return
+    }
+
+    const credentials: Record<string, unknown> = {
+      cookie: dolaCookie.value.trim(),
+      device_id: dolaDeviceId.value.trim(),
+      web_id: dolaWebId.value.trim(),
+      tea_uuid: dolaTeaUuid.value.trim(),
+      web_tab_id: dolaWebTabId.value.trim()
+    }
+    if (dolaRegion.value.trim()) {
+      credentials.region = dolaRegion.value.trim()
+    }
+    if (dolaProxyUrl.value.trim()) {
+      credentials.proxy_url = dolaProxyUrl.value.trim()
+    }
+
+    const modelMapping = buildModelMappingObject(
+      modelRestrictionMode.value, allowedModels.value, modelMappings.value
+    )
+    if (modelMapping) {
+      credentials.model_mapping = modelMapping
+    }
+
+    await createAccountAndFinish('dola', 'apikey', credentials, undefined)
     return
   }
 

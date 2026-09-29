@@ -172,6 +172,102 @@
           <p class="input-hint">{{ t('admin.accounts.leaveEmptyToKeep') }}</p>
         </div>
 
+        <!-- Dola 凭据：登录态 Cookie + 设备指纹 -->
+        <div v-if="account.platform === 'dola'" class="space-y-4" data-testid="dola-edit-credentials">
+          <div>
+            <label class="input-label" for="edit-dola-cookie">
+              {{ t('admin.accounts.dola.cookie') }}
+            </label>
+            <textarea
+              id="edit-dola-cookie"
+              v-model="editDolaCookie"
+              rows="3"
+              class="input font-mono text-xs"
+              :placeholder="t('admin.accounts.dola.cookiePlaceholder')"
+              data-testid="edit-dola-cookie"
+            ></textarea>
+            <p class="input-hint">{{ t('admin.accounts.dola.cookieEditHint') }}</p>
+          </div>
+
+          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <label class="input-label" for="edit-dola-device-id">
+                {{ t('admin.accounts.dola.deviceId') }}
+              </label>
+              <input
+                id="edit-dola-device-id"
+                v-model.trim="editDolaDeviceId"
+                type="text"
+                class="input font-mono"
+                data-testid="edit-dola-device-id"
+              />
+            </div>
+            <div>
+              <label class="input-label" for="edit-dola-web-id">
+                {{ t('admin.accounts.dola.webId') }}
+              </label>
+              <input
+                id="edit-dola-web-id"
+                v-model.trim="editDolaWebId"
+                type="text"
+                class="input font-mono"
+                data-testid="edit-dola-web-id"
+              />
+            </div>
+            <div>
+              <label class="input-label" for="edit-dola-tea-uuid">
+                {{ t('admin.accounts.dola.teaUuid') }}
+              </label>
+              <input
+                id="edit-dola-tea-uuid"
+                v-model.trim="editDolaTeaUuid"
+                type="text"
+                class="input font-mono"
+                data-testid="edit-dola-tea-uuid"
+              />
+            </div>
+            <div>
+              <label class="input-label" for="edit-dola-web-tab-id">
+                {{ t('admin.accounts.dola.webTabId') }}
+              </label>
+              <input
+                id="edit-dola-web-tab-id"
+                v-model.trim="editDolaWebTabId"
+                type="text"
+                class="input font-mono"
+                data-testid="edit-dola-web-tab-id"
+              />
+            </div>
+            <div>
+              <label class="input-label" for="edit-dola-region">
+                {{ t('admin.accounts.dola.region') }}
+              </label>
+              <input
+                id="edit-dola-region"
+                v-model.trim="editDolaRegion"
+                type="text"
+                class="input font-mono"
+                placeholder="HK"
+                data-testid="edit-dola-region"
+              />
+            </div>
+            <div>
+              <label class="input-label" for="edit-dola-proxy">
+                {{ t('admin.accounts.dola.proxyUrl') }}
+              </label>
+              <input
+                id="edit-dola-proxy"
+                v-model.trim="editDolaProxyUrl"
+                type="text"
+                class="input font-mono"
+                :placeholder="t('admin.accounts.dola.proxyPlaceholder')"
+                data-testid="edit-dola-proxy"
+              />
+            </div>
+          </div>
+          <p class="input-hint">{{ t('admin.accounts.dola.leaveEmptyToKeep') }}</p>
+        </div>
+
         <!-- Model Restriction Section (不适用于 Antigravity) -->
         <div v-if="account.platform !== 'antigravity'" class="border-t border-gray-200 pt-4 dark:border-dark-600">
           <label class="input-label">{{ t('admin.accounts.modelRestriction') }}</label>
@@ -3030,6 +3126,14 @@ const editAccountMode = ref<CnAccountMode>('payg')
 // 智谱团队版 Coding Plan：组织/项目 ID，写入 credentials 供额度探测切换团队端点
 const editZhipuOrganization = ref('')
 const editZhipuProject = ref('')
+// Dola 凭据：cookie 已脱敏不会回填（留空 = 不改），设备指纹会回填供编辑。
+const editDolaCookie = ref('')
+const editDolaDeviceId = ref('')
+const editDolaWebId = ref('')
+const editDolaTeaUuid = ref('')
+const editDolaWebTabId = ref('')
+const editDolaRegion = ref('')
+const editDolaProxyUrl = ref('')
 const editAdaptiveBaseUrls = ref<Record<CnNativeApiProtocol, string>>({
   chat_completions: '',
   anthropic: '',
@@ -3987,6 +4091,18 @@ const syncFormFromAccount = (newAccount: Account | null) => {
         editZhipuOrganization.value = typeof credentials.zhipu_organization === 'string' ? credentials.zhipu_organization : ''
         editZhipuProject.value = typeof credentials.zhipu_project === 'string' ? credentials.zhipu_project : ''
       }
+    } else if (newAccount.platform === 'dola') {
+      // Dola：回填设备指纹与代理；cookie 后端已脱敏，留空表示不修改。
+      const credentials = newAccount.credentials as Record<string, unknown>
+      const readText = (key: string): string =>
+        typeof credentials[key] === 'string' ? String(credentials[key]) : ''
+      editDolaCookie.value = ''
+      editDolaDeviceId.value = readText('device_id')
+      editDolaWebId.value = readText('web_id')
+      editDolaTeaUuid.value = readText('tea_uuid')
+      editDolaWebTabId.value = readText('web_tab_id')
+      editDolaRegion.value = readText('region')
+      editDolaProxyUrl.value = readText('proxy_url')
     }
     const platformDefaultUrl =
       newAccount.platform === 'openai'
@@ -4711,6 +4827,32 @@ const handleSubmit = async () => {
         }
       }
 
+      // Dola 凭据：cookie 已脱敏，留空表示不改。
+      // 设备指纹不是密钥（不含秘密），会随账号原样返回，可直接展示与编辑。
+      if (props.account.platform === 'dola') {
+        if (editDolaCookie.value.trim()) {
+          newCredentials.cookie = editDolaCookie.value.trim()
+        } else if (!currentCredentials.cookie && !props.account.credentials_status?.has_api_key) {
+          appStore.showError(t('admin.accounts.dola.cookieRequired'))
+          return
+        }
+
+        for (const [field, value] of [
+          ['device_id', editDolaDeviceId.value],
+          ['web_id', editDolaWebId.value],
+          ['tea_uuid', editDolaTeaUuid.value],
+          ['web_tab_id', editDolaWebTabId.value],
+          ['region', editDolaRegion.value],
+          ['proxy_url', editDolaProxyUrl.value]
+        ] as const) {
+          const text = value.trim()
+          // 留空 = 保持原值；设备指纹是后端强校验项，不能被「清空」成空串。
+          if (text) {
+            newCredentials[field] = text
+          }
+        }
+      }
+
       // Handle API key
       // 后端响应已脱敏：currentCredentials 不会再包含 api_key 原文。
       // 用户填入新值则覆盖；留空时优先看 credentials_status.has_api_key；
@@ -4718,7 +4860,13 @@ const handleSubmit = async () => {
       // 两者都无才报错。
       const hasExistingApiKey =
         props.account.credentials_status?.has_api_key ?? Boolean(currentCredentials.api_key)
-      if (editApiKey.value.trim()) {
+      if (props.account.platform === 'dola') {
+        // dola 不走 api_key 平台路径，账号已存在于上面处理完毕。
+        if (editApiKey.value.trim()) {
+          appStore.showError(t('admin.accounts.dola.notApiKeyPlatform'))
+          return
+        }
+      } else if (editApiKey.value.trim()) {
         newCredentials.api_key = editApiKey.value.trim()
       } else if (!hasExistingApiKey) {
         appStore.showError(t('admin.accounts.apiKeyIsRequired'))

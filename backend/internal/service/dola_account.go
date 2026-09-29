@@ -1,6 +1,8 @@
 package service
 
 import (
+	"errors"
+	"fmt"
 	"strings"
 
 	"github.com/Wei-Shaw/sub2api/internal/provider/dola"
@@ -182,6 +184,59 @@ var dolaModelCatalog = []DolaModel{
 		MaxDurationSeconds: 30,
 		DailyLimit:         DolaDailyLimitSeedance25,
 	},
+}
+
+// ValidateDolaCredentials 校验 dola 账号凭据是否完整。
+//
+// 为什么要单独校验：dola 的失败是**静默**的。cookie 缺字段会退化成访客态，
+// 账号依然「登录正常、探测通过」，但生成永远拿不到产物（表现为任务一直
+// in_progress）。入库前拦住，管理员能第一时间知道自己漏了哪一项。
+//
+// 不校验 cookie 内部格式：格式判断会把「字段齐全但顺序不同」误杀，
+// 而真正的可用性判断已经由 DolaCookieReady 负责。
+func ValidateDolaCredentials(credentials map[string]any) error {
+	if len(credentials) == 0 {
+		return errors.New("dola: 凭据不能为空")
+	}
+
+	readField := func(key string) string {
+		value, ok := credentials[key]
+		if !ok || value == nil {
+			return ""
+		}
+		text, ok := value.(string)
+		if !ok {
+			return ""
+		}
+
+		return strings.TrimSpace(text)
+	}
+
+	cookie := readField(dolaCredentialCookie)
+	if cookie == "" {
+		return errors.New("dola: 缺少 cookie")
+	}
+
+	if !dola.IsDolaCookie(cookie) {
+		return errors.New("dola: cookie 不是有效的登录态（缺 sessionid 或 sid_guard）")
+	}
+
+	if missing := dolaCookieFieldsMissing(cookie); len(missing) > 0 {
+		return fmt.Errorf("dola: cookie 缺少必需字段：%s", strings.Join(missing, ", "))
+	}
+
+	// 风控态 cookie 能登录但生成必被拒，提前告知，避免建完号才发现。
+	if state, _ := dola.DolaCookieRisk(cookie); state == dola.DolaRiskControlled {
+		return errors.New("dola: cookie 处于风控态（passport_auth_status_ss 第二段为空），请在浏览器重新登录后重新复制")
+	}
+
+	for _, key := range []string{dolaCredentialDeviceID, dolaCredentialWebID, dolaCredentialTeaUUID, dolaCredentialWebTabID} {
+		if readField(key) == "" {
+			return fmt.Errorf("dola: 缺少 %s（设备指纹字段必填，缺失会退化成访客态）", key)
+		}
+	}
+
+	return nil
 }
 
 // DolaModels 返回 dola 平台模型列表（副本，防止调用方改到全局目录）。

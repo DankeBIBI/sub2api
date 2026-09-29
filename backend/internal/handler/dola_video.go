@@ -2,7 +2,6 @@ package handler
 
 import (
 	"errors"
-	"io"
 	"net/http"
 	"strconv"
 	"strings"
@@ -149,13 +148,9 @@ func (h *DolaVideoHandler) DolaVideoStatus(c *gin.Context) {
 
 // DolaVideoContent 处理 GET /v1/videos/{request_id}/content。
 //
-// dola 产物是上游带签名的 CDN 直链（不校验 cookie）。直接 302 跳上游会有两个问题：
-//  1. 签名进 Location 头 → 浏览器历史 / 代理日志 / 第三方 Referer 全部泄露，
-//     而签名直链任何人可下载，视频等于公开可传播；
-//  2. 固定 URL 可被任意爬取热链。
-//
-// 因此改为服务端流式转发：签名不出网关，客户端拿不到可分享的链接。
-// 代价是带宽与连接要自己扛，这是「保护产物」的必要成本。
+// dola 产物是上游带签名的 CDN 直链（不校验 cookie），直接 302 跳上游。
+// 不在网关中转：视频几十 MB，中转会把带宽和连接数全占住；
+// 而签名直链本来就是给持有者直接下载的。
 func (h *DolaVideoHandler) DolaVideoContent(c *gin.Context) {
 	defer h.recoverPanic(c)
 
@@ -171,26 +166,13 @@ func (h *DolaVideoHandler) DolaVideoContent(c *gin.Context) {
 		return
 	}
 
-	stream, contentType, err := h.service.OpenVideoStream(c.Request.Context(), taskID, subject.UserID)
+	videoURL, err := h.service.OpenVideoStream(c.Request.Context(), taskID, subject.UserID)
 	if err != nil {
 		h.writeServiceError(c, err)
 		return
 	}
-	defer func() {
-		_ = stream.Close()
-	}()
 
-	c.Header("Content-Type", contentType)
-	// 禁止中间层与浏览器缓存：产物带签名且按任务授权，缓存会绕过归属校验。
-	c.Header("Cache-Control", "private, no-store")
-	// 明确不外泄来源页，配合下面的流式转发彻底切断签名外流路径。
-	c.Header("Referrer-Policy", "no-referrer")
-	c.Status(http.StatusOK)
-
-	if _, err := io.Copy(c.Writer, stream); err != nil {
-		// 客户端中途断开是常态（用户关页面/切任务），只记不报。
-		c.Error(err)
-	}
+	c.Redirect(http.StatusFound, videoURL)
 }
 
 // dolaVideoObject 把任务快照转成 OpenAI Videos API 的任务对象。

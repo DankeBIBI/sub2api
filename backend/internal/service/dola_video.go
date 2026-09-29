@@ -6,7 +6,6 @@ import (
 	"encoding/base32"
 	"errors"
 	"fmt"
-	"io"
 	"log/slog"
 	"strconv"
 	"strings"
@@ -531,38 +530,25 @@ func (s *DolaVideoService) findDolaAccountByID(_ context.Context, accountID int6
 	return acc, nil
 }
 
-// OpenVideoStream 打开任务产物的上游流。
+// OpenVideoStream 返回任务产物的可下载地址。
 //
-// 签名直链**不返回给调用方**：它一旦进 Location 头就会泄露到浏览器历史、
-// 代理日志与 Referer 里，而该链接不校验 cookie，等于把视频公开分享。
-// 调用方必须流式转发。
-func (s *DolaVideoService) OpenVideoStream(ctx context.Context, taskID string, userID int64) (io.ReadCloser, string, error) {
+// dola 产物是带签名的上游直链（不校验 cookie），handler 直接 302 跳上游，
+// 不在网关中转：视频几十 MB，中转会把带宽与连接数全占住。
+func (s *DolaVideoService) OpenVideoStream(ctx context.Context, taskID string, userID int64) (string, error) {
 	record, err := s.GetTask(ctx, taskID, userID)
 	if err != nil {
-		return nil, "", err
+		return "", err
 	}
 
 	if record.Status != DolaVideoStatusCompleted {
-		return nil, "", fmt.Errorf("dola: 任务尚未完成（当前 %s）", record.Status)
+		return "", fmt.Errorf("dola: 任务尚未完成（当前 %s）", record.Status)
 	}
 
 	if record.VideoURL == "" {
-		return nil, "", fmt.Errorf("%w: 任务没有产物地址", ErrDolaTaskNotFound)
+		return "", fmt.Errorf("%w: 任务没有产物地址", ErrDolaTaskNotFound)
 	}
 
-	// 下载必须走提交时那个账号的代理：dola 的产物直链虽然不校验 cookie，
-	// 但同一出口 IP 才能稳定拉到（换 IP 可能被 CDN 拒绝）。
-	acc, err := s.findDolaAccountByID(ctx, record.AccountID)
-	if err != nil {
-		return nil, "", err
-	}
-
-	stream, contentType, err := s.clientForAccount(ctx, &acc).OpenVideoStream(ctx, record.VideoURL)
-	if err != nil {
-		return nil, "", err
-	}
-
-	return stream, contentType, nil
+	return record.VideoURL, nil
 }
 
 // MarkBilled 标记任务已结算，防止客户端重复观测 content 时二次计费。
