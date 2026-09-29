@@ -71,6 +71,18 @@ func (DolaVideoTask) Fields() []ent.Field {
 		field.Int("remaining_quota").Default(-1),
 
 		field.String("last_error_message").Optional().Nillable().SchemaType(map[string]string{dialect.Postgres: "text"}),
+		// ── 计费快照（提交时写入，完成时用于定价）──
+		//
+		// 为什么存快照：完成观测发生在另一次 HTTP 请求（status/content），
+		// 那时拿不到提交时的请求体。不存就只能按上游返回的粗粒度信息定价，
+		// 分辨率/时长会算错。
+		field.String("billing_model").MaxLen(128).Default(""),
+		// created_at_utc_ms 是提交时刻（毫秒），作为定价时刻传入。
+		// 用它而不是记录时刻：任务可能出片很久才被观测，按记录时刻会把
+		// 定价锚在观测那一刻，与「谁发起的请求」无关。
+		field.Int64("created_at_utc_ms").Default(0),
+		// 计费分辨率标签（如 720p）。出片后以上游实际尺寸为准。
+		field.String("billing_resolution").MaxLen(32).Default(""),
 		// last_polled_at 是上次向上游发起轮询的时刻，用于节流：
 		// dola 出片要 1-3 分钟（实测最长 562s），客户端若按 1s 轮询，
 		// 单任务会打出上百次 /im/chain/single。低于最小间隔直接读库返回。

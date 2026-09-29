@@ -53,6 +53,12 @@ const (
 	FieldRemainingQuota = "remaining_quota"
 	// FieldLastErrorMessage holds the string denoting the last_error_message field in the database.
 	FieldLastErrorMessage = "last_error_message"
+	// FieldBillingModel holds the string denoting the billing_model field in the database.
+	FieldBillingModel = "billing_model"
+	// FieldCreatedAtUtcMs holds the string denoting the created_at_utc_ms field in the database.
+	FieldCreatedAtUtcMs = "created_at_utc_ms"
+	// FieldBillingResolution holds the string denoting the billing_resolution field in the database.
+	FieldBillingResolution = "billing_resolution"
 	// FieldLastPolledAt holds the string denoting the last_polled_at field in the database.
 	FieldLastPolledAt = "last_polled_at"
 	// FieldPollFailures holds the string denoting the poll_failures field in the database.
@@ -96,6 +102,9 @@ var Columns = []string{
 	FieldSize,
 	FieldRemainingQuota,
 	FieldLastErrorMessage,
+	FieldBillingModel,
+	FieldCreatedAtUtcMs,
+	FieldBillingResolution,
 	FieldLastPolledAt,
 	FieldPollFailures,
 	FieldBilled,
@@ -153,6 +162,16 @@ var (
 	SizeValidator func(string) error
 	// DefaultRemainingQuota holds the default value on creation for the "remaining_quota" field.
 	DefaultRemainingQuota int
+	// DefaultBillingModel holds the default value on creation for the "billing_model" field.
+	DefaultBillingModel string
+	// BillingModelValidator is a validator for the "billing_model" field. It is called by the builders before save.
+	BillingModelValidator func(string) error
+	// DefaultCreatedAtUtcMs holds the default value on creation for the "created_at_utc_ms" field.
+	DefaultCreatedAtUtcMs int64
+	// DefaultBillingResolution holds the default value on creation for the "billing_resolution" field.
+	DefaultBillingResolution string
+	// BillingResolutionValidator is a validator for the "billing_resolution" field. It is called by the builders before save.
+	BillingResolutionValidator func(string) error
 	// DefaultPollFailures holds the default value on creation for the "poll_failures" field.
 	DefaultPollFailures int
 	// DefaultBilled holds the default value on creation for the "billed" field.
@@ -271,6 +290,21 @@ func ByRemainingQuota(opts ...sql.OrderTermOption) OrderOption {
 // ByLastErrorMessage orders the results by the last_error_message field.
 func ByLastErrorMessage(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldLastErrorMessage, opts...).ToFunc()
+}
+
+// ByBillingModel orders the results by the billing_model field.
+func ByBillingModel(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldBillingModel, opts...).ToFunc()
+}
+
+// ByCreatedAtUtcMs orders the results by the created_at_utc_ms field.
+func ByCreatedAtUtcMs(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldCreatedAtUtcMs, opts...).ToFunc()
+}
+
+// ByBillingResolution orders the results by the billing_resolution field.
+func ByBillingResolution(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldBillingResolution, opts...).ToFunc()
 }
 
 // ByLastPolledAt orders the results by the last_polled_at field.

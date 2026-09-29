@@ -994,20 +994,36 @@ func init() {
 	dolavideotaskDescRemainingQuota := dolavideotaskFields[18].Descriptor()
 	// dolavideotask.DefaultRemainingQuota holds the default value on creation for the remaining_quota field.
 	dolavideotask.DefaultRemainingQuota = dolavideotaskDescRemainingQuota.Default.(int)
+	// dolavideotaskDescBillingModel is the schema descriptor for billing_model field.
+	dolavideotaskDescBillingModel := dolavideotaskFields[20].Descriptor()
+	// dolavideotask.DefaultBillingModel holds the default value on creation for the billing_model field.
+	dolavideotask.DefaultBillingModel = dolavideotaskDescBillingModel.Default.(string)
+	// dolavideotask.BillingModelValidator is a validator for the "billing_model" field. It is called by the builders before save.
+	dolavideotask.BillingModelValidator = dolavideotaskDescBillingModel.Validators[0].(func(string) error)
+	// dolavideotaskDescCreatedAtUtcMs is the schema descriptor for created_at_utc_ms field.
+	dolavideotaskDescCreatedAtUtcMs := dolavideotaskFields[21].Descriptor()
+	// dolavideotask.DefaultCreatedAtUtcMs holds the default value on creation for the created_at_utc_ms field.
+	dolavideotask.DefaultCreatedAtUtcMs = dolavideotaskDescCreatedAtUtcMs.Default.(int64)
+	// dolavideotaskDescBillingResolution is the schema descriptor for billing_resolution field.
+	dolavideotaskDescBillingResolution := dolavideotaskFields[22].Descriptor()
+	// dolavideotask.DefaultBillingResolution holds the default value on creation for the billing_resolution field.
+	dolavideotask.DefaultBillingResolution = dolavideotaskDescBillingResolution.Default.(string)
+	// dolavideotask.BillingResolutionValidator is a validator for the "billing_resolution" field. It is called by the builders before save.
+	dolavideotask.BillingResolutionValidator = dolavideotaskDescBillingResolution.Validators[0].(func(string) error)
 	// dolavideotaskDescPollFailures is the schema descriptor for poll_failures field.
-	dolavideotaskDescPollFailures := dolavideotaskFields[21].Descriptor()
+	dolavideotaskDescPollFailures := dolavideotaskFields[24].Descriptor()
 	// dolavideotask.DefaultPollFailures holds the default value on creation for the poll_failures field.
 	dolavideotask.DefaultPollFailures = dolavideotaskDescPollFailures.Default.(int)
 	// dolavideotaskDescBilled is the schema descriptor for billed field.
-	dolavideotaskDescBilled := dolavideotaskFields[22].Descriptor()
+	dolavideotaskDescBilled := dolavideotaskFields[25].Descriptor()
 	// dolavideotask.DefaultBilled holds the default value on creation for the billed field.
 	dolavideotask.DefaultBilled = dolavideotaskDescBilled.Default.(bool)
 	// dolavideotaskDescCreatedAt is the schema descriptor for created_at field.
-	dolavideotaskDescCreatedAt := dolavideotaskFields[25].Descriptor()
+	dolavideotaskDescCreatedAt := dolavideotaskFields[28].Descriptor()
 	// dolavideotask.DefaultCreatedAt holds the default value on creation for the created_at field.
 	dolavideotask.DefaultCreatedAt = dolavideotaskDescCreatedAt.Default.(func() time.Time)
 	// dolavideotaskDescUpdatedAt is the schema descriptor for updated_at field.
-	dolavideotaskDescUpdatedAt := dolavideotaskFields[26].Descriptor()
+	dolavideotaskDescUpdatedAt := dolavideotaskFields[29].Descriptor()
 	// dolavideotask.DefaultUpdatedAt holds the default value on creation for the updated_at field.
 	dolavideotask.DefaultUpdatedAt = dolavideotaskDescUpdatedAt.Default.(func() time.Time)
 	// dolavideotask.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.

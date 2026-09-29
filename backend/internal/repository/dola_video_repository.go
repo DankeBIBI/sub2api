@@ -42,6 +42,10 @@ func (r *DolaVideoRepository) CreateTask(ctx context.Context, input service.Dola
 		SetRatio(input.Ratio).
 		SetDurationSeconds(input.DurationSeconds).
 		SetStatus(service.DolaVideoStatusQueued).
+		// 计费快照：完成观测发生在另一次请求，必须在提交时存下来。
+		SetBillingModel(input.BillingModel).
+		SetCreatedAtUtcMs(input.CreatedAtUnixMilli).
+		SetBillingResolution(input.BillingResolution).
 		// 提交成功前先把账号定死：后续轮询必须用同一个账号。
 		Save(ctx)
 	if err != nil {
@@ -132,10 +136,38 @@ func (r *DolaVideoRepository) MarkFailed(ctx context.Context, taskID string, mes
 	})
 }
 
-// MarkBilled 标记已结算。
-func (r *DolaVideoRepository) MarkBilled(ctx context.Context, taskID string) error {
+// ClaimBilling 原子地领取本任务的计费权。
+//
+// 为什么要「领取」而不是直接置位：视频会在两个端点被观测多次
+// （status 轮询到 completed、content 下载），朴素写法会重复扣费。
+// 必须在数据库层做 CAS —— 先查 billed 再写会有竞态，两个并发请求
+// 都能看到 billed=false 从而都去扣费。
+//
+// 返回 true 表示本次调用抢到了计费权，调用方应当扣费；false 表示已扣过。
+func (r *DolaVideoRepository) ClaimBilling(ctx context.Context, taskID string) (bool, error) {
+	affected, err := r.client.DolaVideoTask.Update().
+		Where(
+			dolavideotask.TaskIDEQ(taskID),
+			dolavideotask.BilledEQ(false),
+		).
+		SetBilled(true).
+		SetBilledAt(time.Now()).
+		Save(ctx)
+	if err != nil {
+		return false, fmt.Errorf("dola: 领取计费权失败: %w", err)
+	}
+
+	// affected=0 表示已被别的请求领走或任务不存在。
+	return affected > 0, nil
+}
+
+// ReleaseBilling 回滚计费权。
+//
+// 扣费失败时必须回滚：否则任务永远处于「已结算」状态，
+// 后续重试会被误判为「已扣过」而永远不扣，等于白送。
+func (r *DolaVideoRepository) ReleaseBilling(ctx context.Context, taskID string) error {
 	return r.patch(ctx, taskID, func(u *ent.DolaVideoTaskUpdateOne) *ent.DolaVideoTaskUpdateOne {
-		return u.SetBilled(true).SetBilledAt(time.Now())
+		return u.SetBilled(false).ClearBilledAt()
 	})
 }
 
@@ -241,23 +273,26 @@ func (r *DolaVideoRepository) RecordDolaDailyUsage(_ context.Context, _ int64, _
 // dolaTaskRecord 把 ent 实体映射为 service 层快照。
 func dolaTaskRecord(row *ent.DolaVideoTask) service.DolaVideoTaskRecord {
 	record := service.DolaVideoTaskRecord{
-		TaskID:          row.TaskID,
-		UserID:          row.UserID,
-		AccountID:       row.AccountID,
-		Model:           row.Model,
-		UpstreamModel:   row.UpstreamModel,
-		Status:          row.Status,
-		Width:           row.Width,
-		Height:          row.Height,
-		Size:            row.Size,
-		DurationSeconds: row.DurationSeconds,
-		OutputDuration:  row.OutputDuration,
-		RemainingQuota:  row.RemainingQuota,
-		Billed:          row.Billed,
-		PollFailures:    row.PollFailures,
-		LastPolledAt:    row.LastPolledAt,
-		CreatedAt:       row.CreatedAt,
-		CompletedAt:     row.CompletedAt,
+		TaskID:             row.TaskID,
+		UserID:             row.UserID,
+		AccountID:          row.AccountID,
+		Model:              row.Model,
+		UpstreamModel:      row.UpstreamModel,
+		Status:             row.Status,
+		Width:              row.Width,
+		Height:             row.Height,
+		Size:               row.Size,
+		DurationSeconds:    row.DurationSeconds,
+		OutputDuration:     row.OutputDuration,
+		RemainingQuota:     row.RemainingQuota,
+		Billed:             row.Billed,
+		BillingModel:       row.BillingModel,
+		CreatedAtUnixMilli: row.CreatedAtUtcMs,
+		BillingResolution:  row.BillingResolution,
+		PollFailures:       row.PollFailures,
+		LastPolledAt:       row.LastPolledAt,
+		CreatedAt:          row.CreatedAt,
+		CompletedAt:        row.CompletedAt,
 	}
 
 	if row.ConversationID != nil {

@@ -393,6 +393,55 @@ func (_u *DolaVideoTaskUpdate) ClearLastErrorMessage() *DolaVideoTaskUpdate {
 	return _u
 }
 
+// SetBillingModel sets the "billing_model" field.
+func (_u *DolaVideoTaskUpdate) SetBillingModel(v string) *DolaVideoTaskUpdate {
+	_u.mutation.SetBillingModel(v)
+	return _u
+}
+
+// SetNillableBillingModel sets the "billing_model" field if the given value is not nil.
+func (_u *DolaVideoTaskUpdate) SetNillableBillingModel(v *string) *DolaVideoTaskUpdate {
+	if v != nil {
+		_u.SetBillingModel(*v)
+	}
+	return _u
+}
+
+// SetCreatedAtUtcMs sets the "created_at_utc_ms" field.
+func (_u *DolaVideoTaskUpdate) SetCreatedAtUtcMs(v int64) *DolaVideoTaskUpdate {
+	_u.mutation.ResetCreatedAtUtcMs()
+	_u.mutation.SetCreatedAtUtcMs(v)
+	return _u
+}
+
+// SetNillableCreatedAtUtcMs sets the "created_at_utc_ms" field if the given value is not nil.
+func (_u *DolaVideoTaskUpdate) SetNillableCreatedAtUtcMs(v *int64) *DolaVideoTaskUpdate {
+	if v != nil {
+		_u.SetCreatedAtUtcMs(*v)
+	}
+	return _u
+}
+
+// AddCreatedAtUtcMs adds value to the "created_at_utc_ms" field.
+func (_u *DolaVideoTaskUpdate) AddCreatedAtUtcMs(v int64) *DolaVideoTaskUpdate {
+	_u.mutation.AddCreatedAtUtcMs(v)
+	return _u
+}
+
+// SetBillingResolution sets the "billing_resolution" field.
+func (_u *DolaVideoTaskUpdate) SetBillingResolution(v string) *DolaVideoTaskUpdate {
+	_u.mutation.SetBillingResolution(v)
+	return _u
+}
+
+// SetNillableBillingResolution sets the "billing_resolution" field if the given value is not nil.
+func (_u *DolaVideoTaskUpdate) SetNillableBillingResolution(v *string) *DolaVideoTaskUpdate {
+	if v != nil {
+		_u.SetBillingResolution(*v)
+	}
+	return _u
+}
+
 // SetLastPolledAt sets the "last_polled_at" field.
 func (_u *DolaVideoTaskUpdate) SetLastPolledAt(v time.Time) *DolaVideoTaskUpdate {
 	_u.mutation.SetLastPolledAt(v)
@@ -592,6 +641,16 @@ func (_u *DolaVideoTaskUpdate) check() error {
 			return &ValidationError{Name: "size", err: fmt.Errorf(`ent: validator failed for field "DolaVideoTask.size": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.BillingModel(); ok {
+		if err := dolavideotask.BillingModelValidator(v); err != nil {
+			return &ValidationError{Name: "billing_model", err: fmt.Errorf(`ent: validator failed for field "DolaVideoTask.billing_model": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.BillingResolution(); ok {
+		if err := dolavideotask.BillingResolutionValidator(v); err != nil {
+			return &ValidationError{Name: "billing_resolution", err: fmt.Errorf(`ent: validator failed for field "DolaVideoTask.billing_resolution": %w`, err)}
+		}
+	}
 	return nil
 }
 
@@ -708,6 +767,18 @@ func (_u *DolaVideoTaskUpdate) sqlSave(ctx context.Context) (_node int, err erro
 	}
 	if _u.mutation.LastErrorMessageCleared() {
 		_spec.ClearField(dolavideotask.FieldLastErrorMessage, field.TypeString)
+	}
+	if value, ok := _u.mutation.BillingModel(); ok {
+		_spec.SetField(dolavideotask.FieldBillingModel, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.CreatedAtUtcMs(); ok {
+		_spec.SetField(dolavideotask.FieldCreatedAtUtcMs, field.TypeInt64, value)
+	}
+	if value, ok := _u.mutation.AddedCreatedAtUtcMs(); ok {
+		_spec.AddField(dolavideotask.FieldCreatedAtUtcMs, field.TypeInt64, value)
+	}
+	if value, ok := _u.mutation.BillingResolution(); ok {
+		_spec.SetField(dolavideotask.FieldBillingResolution, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.LastPolledAt(); ok {
 		_spec.SetField(dolavideotask.FieldLastPolledAt, field.TypeTime, value)
@@ -1130,6 +1201,55 @@ func (_u *DolaVideoTaskUpdateOne) ClearLastErrorMessage() *DolaVideoTaskUpdateOn
 	return _u
 }
 
+// SetBillingModel sets the "billing_model" field.
+func (_u *DolaVideoTaskUpdateOne) SetBillingModel(v string) *DolaVideoTaskUpdateOne {
+	_u.mutation.SetBillingModel(v)
+	return _u
+}
+
+// SetNillableBillingModel sets the "billing_model" field if the given value is not nil.
+func (_u *DolaVideoTaskUpdateOne) SetNillableBillingModel(v *string) *DolaVideoTaskUpdateOne {
+	if v != nil {
+		_u.SetBillingModel(*v)
+	}
+	return _u
+}
+
+// SetCreatedAtUtcMs sets the "created_at_utc_ms" field.
+func (_u *DolaVideoTaskUpdateOne) SetCreatedAtUtcMs(v int64) *DolaVideoTaskUpdateOne {
+	_u.mutation.ResetCreatedAtUtcMs()
+	_u.mutation.SetCreatedAtUtcMs(v)
+	return _u
+}
+
+// SetNillableCreatedAtUtcMs sets the "created_at_utc_ms" field if the given value is not nil.
+func (_u *DolaVideoTaskUpdateOne) SetNillableCreatedAtUtcMs(v *int64) *DolaVideoTaskUpdateOne {
+	if v != nil {
+		_u.SetCreatedAtUtcMs(*v)
+	}
+	return _u
+}
+
+// AddCreatedAtUtcMs adds value to the "created_at_utc_ms" field.
+func (_u *DolaVideoTaskUpdateOne) AddCreatedAtUtcMs(v int64) *DolaVideoTaskUpdateOne {
+	_u.mutation.AddCreatedAtUtcMs(v)
+	return _u
+}
+
+// SetBillingResolution sets the "billing_resolution" field.
+func (_u *DolaVideoTaskUpdateOne) SetBillingResolution(v string) *DolaVideoTaskUpdateOne {
+	_u.mutation.SetBillingResolution(v)
+	return _u
+}
+
+// SetNillableBillingResolution sets the "billing_resolution" field if the given value is not nil.
+func (_u *DolaVideoTaskUpdateOne) SetNillableBillingResolution(v *string) *DolaVideoTaskUpdateOne {
+	if v != nil {
+		_u.SetBillingResolution(*v)
+	}
+	return _u
+}
+
 // SetLastPolledAt sets the "last_polled_at" field.
 func (_u *DolaVideoTaskUpdateOne) SetLastPolledAt(v time.Time) *DolaVideoTaskUpdateOne {
 	_u.mutation.SetLastPolledAt(v)
@@ -1342,6 +1462,16 @@ func (_u *DolaVideoTaskUpdateOne) check() error {
 			return &ValidationError{Name: "size", err: fmt.Errorf(`ent: validator failed for field "DolaVideoTask.size": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.BillingModel(); ok {
+		if err := dolavideotask.BillingModelValidator(v); err != nil {
+			return &ValidationError{Name: "billing_model", err: fmt.Errorf(`ent: validator failed for field "DolaVideoTask.billing_model": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.BillingResolution(); ok {
+		if err := dolavideotask.BillingResolutionValidator(v); err != nil {
+			return &ValidationError{Name: "billing_resolution", err: fmt.Errorf(`ent: validator failed for field "DolaVideoTask.billing_resolution": %w`, err)}
+		}
+	}
 	return nil
 }
 
@@ -1475,6 +1605,18 @@ func (_u *DolaVideoTaskUpdateOne) sqlSave(ctx context.Context) (_node *DolaVideo
 	}
 	if _u.mutation.LastErrorMessageCleared() {
 		_spec.ClearField(dolavideotask.FieldLastErrorMessage, field.TypeString)
+	}
+	if value, ok := _u.mutation.BillingModel(); ok {
+		_spec.SetField(dolavideotask.FieldBillingModel, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.CreatedAtUtcMs(); ok {
+		_spec.SetField(dolavideotask.FieldCreatedAtUtcMs, field.TypeInt64, value)
+	}
+	if value, ok := _u.mutation.AddedCreatedAtUtcMs(); ok {
+		_spec.AddField(dolavideotask.FieldCreatedAtUtcMs, field.TypeInt64, value)
+	}
+	if value, ok := _u.mutation.BillingResolution(); ok {
+		_spec.SetField(dolavideotask.FieldBillingResolution, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.LastPolledAt(); ok {
 		_spec.SetField(dolavideotask.FieldLastPolledAt, field.TypeTime, value)

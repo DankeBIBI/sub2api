@@ -886,6 +886,9 @@ var (
 		{Name: "size", Type: field.TypeString, Size: 32, Default: ""},
 		{Name: "remaining_quota", Type: field.TypeInt, Default: -1},
 		{Name: "last_error_message", Type: field.TypeString, Nullable: true, SchemaType: map[string]string{"postgres": "text"}},
+		{Name: "billing_model", Type: field.TypeString, Size: 128, Default: ""},
+		{Name: "created_at_utc_ms", Type: field.TypeInt64, Default: 0},
+		{Name: "billing_resolution", Type: field.TypeString, Size: 32, Default: ""},
 		{Name: "last_polled_at", Type: field.TypeTime, Nullable: true, SchemaType: map[string]string{"postgres": "timestamptz"}},
 		{Name: "poll_failures", Type: field.TypeInt, Default: 0},
 		{Name: "billed", Type: field.TypeBool, Default: false},
@@ -909,7 +912,7 @@ var (
 			{
 				Name:    "dolavideotask_user_id_created_at",
 				Unique:  false,
-				Columns: []*schema.Column{DolaVideoTasksColumns[2], DolaVideoTasksColumns[26]},
+				Columns: []*schema.Column{DolaVideoTasksColumns[2], DolaVideoTasksColumns[29]},
 			},
 			{
 				Name:    "dolavideotask_account_id_status",

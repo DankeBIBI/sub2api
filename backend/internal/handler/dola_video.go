@@ -22,11 +22,23 @@ import (
 // 硬塞进 OpenAIGatewayHandler 会让它变成一个按平台分支的大函数。
 type DolaVideoHandler struct {
 	service *service.DolaVideoService
+	// billingCacheService 用于提交前的计费资格检查（余额/配额是否够）。
+	billingCacheService *service.BillingCacheService
+	// apiKeyService 用于扣费后回写 Key 级配额。
+	apiKeyService *service.APIKeyService
 }
 
 // NewDolaVideoHandler 构造 dola 视频 handler。
-func NewDolaVideoHandler(svc *service.DolaVideoService) *DolaVideoHandler {
-	return &DolaVideoHandler{service: svc}
+func NewDolaVideoHandler(
+	svc *service.DolaVideoService,
+	billingCacheService *service.BillingCacheService,
+	apiKeyService *service.APIKeyService,
+) *DolaVideoHandler {
+	return &DolaVideoHandler{
+		service:             svc,
+		billingCacheService: billingCacheService,
+		apiKeyService:       apiKeyService,
+	}
 }
 
 // DolaVideoGeneration 处理 POST /v1/videos。
@@ -96,6 +108,24 @@ func (h *DolaVideoHandler) DolaVideoGeneration(c *gin.Context) {
 		}
 	}
 
+	// 提交前先卡计费资格：dola 走异步任务，等到出片才扣费会导致
+	// 「白生成一通才发现余额不够」，用户和上游都白耗资源。
+	if h.billingCacheService != nil {
+		subscription, _ := middleware2.GetSubscriptionFromContext(c)
+		if err := h.billingCacheService.CheckBillingEligibility(
+			c.Request.Context(),
+			apiKey.User,
+			apiKey,
+			apiKey.Group,
+			subscription,
+			service.QuotaPlatform(c.Request.Context(), apiKey),
+		); err != nil {
+			h.writeServiceError(c, err)
+
+			return
+		}
+	}
+
 	var groupID *int64
 	if apiKey.GroupID != nil && *apiKey.GroupID > 0 {
 		groupID = apiKey.GroupID
@@ -109,6 +139,7 @@ func (h *DolaVideoHandler) DolaVideoGeneration(c *gin.Context) {
 		Prompt:          prompt,
 		Ratio:           ratio,
 		DurationSeconds: int(duration),
+		Resolution:      rawSize,
 	})
 	if err != nil {
 		h.writeServiceError(c, err)
@@ -131,6 +162,7 @@ func (h *DolaVideoHandler) DolaVideoStatus(c *gin.Context) {
 		return
 	}
 
+	apiKey, _ := middleware2.GetAPIKeyFromContext(c)
 	subject, ok := middleware2.GetAuthSubjectFromContext(c)
 	if !ok {
 		h.writeError(c, http.StatusInternalServerError, "api_error", "User context not found")
@@ -143,7 +175,54 @@ func (h *DolaVideoHandler) DolaVideoStatus(c *gin.Context) {
 		return
 	}
 
+	// 完成即计费（幂等，由数据库 CAS 保证只扣一次）。
+	if record.Status == service.DolaVideoStatusCompleted {
+		h.billCompletedTask(c, apiKey, record)
+	}
+
 	c.JSON(http.StatusOK, dolaVideoObject(record))
+}
+
+// billCompletedTask 在任务完成时触发一次性计费。
+//
+// 幂等由 service 层的 ClaimBilling（数据库 CAS）保证：客户端会多次轮询
+// status、也会下载 content，这里被调多少次都只扣一次。
+func (h *DolaVideoHandler) billCompletedTask(
+	c *gin.Context,
+	apiKey *service.APIKey,
+	record service.DolaVideoTaskRecord,
+) {
+	if apiKey == nil {
+		return
+	}
+
+	// 采集放在 handler 层：middleware 包 import 了 service，
+	// service 反向引用 middleware 会形成导入循环。
+	subscription, _ := middleware2.GetSubscriptionFromContext(c)
+
+	// 定价锚点用任务提交时刻：跨时段出片时，按记录时刻定价会让
+	// 「谁发起的请求」与「按哪一刻的价结算」脱钩。
+	pricingAt := time.Now()
+	if record.CreatedAtUnixMilli > 0 {
+		pricingAt = time.UnixMilli(record.CreatedAtUnixMilli)
+	}
+
+	billing := &service.DolaBillingContext{
+		APIKey:          apiKey,
+		Subscription:    subscription,
+		InboundEndpoint: c.FullPath(),
+		UserAgent:       c.GetHeader("User-Agent"),
+		IPAddress:       c.ClientIP(),
+		SessionID:       c.GetHeader("X-Session-Id"),
+		PricingAt:       pricingAt,
+		PayloadHash:     service.HashUsageRequestPayload([]byte(record.TaskID)),
+		QuotaPlatform:   service.QuotaPlatform(c.Request.Context(), apiKey),
+	}
+
+	// 账号只是用量归因，拿不到不影响扣费：传 nil 也能记。
+	account, _ := h.service.GetAccountByID(c.Request.Context(), record.AccountID)
+
+	h.service.DolaBillingRecordUsage(c.Request.Context(), billing, record, account, h.apiKeyService)
 }
 
 // DolaVideoContent 处理 GET /v1/videos/{request_id}/content。
@@ -164,6 +243,18 @@ func (h *DolaVideoHandler) DolaVideoContent(c *gin.Context) {
 	if !ok {
 		h.writeError(c, http.StatusInternalServerError, "api_error", "User context not found")
 		return
+	}
+
+	// content 也是一次「完成观测」：即使客户端没轮询 status、直接下载，
+	// 也要在这里扣费，否则会漏计。
+	record, err := h.service.GetTask(c.Request.Context(), taskID, subject.UserID)
+	if err != nil {
+		h.writeServiceError(c, err)
+		return
+	}
+	if record.Status == service.DolaVideoStatusCompleted {
+		apiKey, _ := middleware2.GetAPIKeyFromContext(c)
+		h.billCompletedTask(c, apiKey, record)
 	}
 
 	videoURL, err := h.service.OpenVideoStream(c.Request.Context(), taskID, subject.UserID)

@@ -154,6 +154,21 @@ func LastErrorMessage(v string) predicate.DolaVideoTask {
 	return predicate.DolaVideoTask(sql.FieldEQ(FieldLastErrorMessage, v))
 }
 
+// BillingModel applies equality check predicate on the "billing_model" field. It's identical to BillingModelEQ.
+func BillingModel(v string) predicate.DolaVideoTask {
+	return predicate.DolaVideoTask(sql.FieldEQ(FieldBillingModel, v))
+}
+
+// CreatedAtUtcMs applies equality check predicate on the "created_at_utc_ms" field. It's identical to CreatedAtUtcMsEQ.
+func CreatedAtUtcMs(v int64) predicate.DolaVideoTask {
+	return predicate.DolaVideoTask(sql.FieldEQ(FieldCreatedAtUtcMs, v))
+}
+
+// BillingResolution applies equality check predicate on the "billing_resolution" field. It's identical to BillingResolutionEQ.
+func BillingResolution(v string) predicate.DolaVideoTask {
+	return predicate.DolaVideoTask(sql.FieldEQ(FieldBillingResolution, v))
+}
+
 // LastPolledAt applies equality check predicate on the "last_polled_at" field. It's identical to LastPolledAtEQ.
 func LastPolledAt(v time.Time) predicate.DolaVideoTask {
 	return predicate.DolaVideoTask(sql.FieldEQ(FieldLastPolledAt, v))
@@ -1327,6 +1342,176 @@ func LastErrorMessageEqualFold(v string) predicate.DolaVideoTask {
 // LastErrorMessageContainsFold applies the ContainsFold predicate on the "last_error_message" field.
 func LastErrorMessageContainsFold(v string) predicate.DolaVideoTask {
 	return predicate.DolaVideoTask(sql.FieldContainsFold(FieldLastErrorMessage, v))
+}
+
+// BillingModelEQ applies the EQ predicate on the "billing_model" field.
+func BillingModelEQ(v string) predicate.DolaVideoTask {
+	return predicate.DolaVideoTask(sql.FieldEQ(FieldBillingModel, v))
+}
+
+// BillingModelNEQ applies the NEQ predicate on the "billing_model" field.
+func BillingModelNEQ(v string) predicate.DolaVideoTask {
+	return predicate.DolaVideoTask(sql.FieldNEQ(FieldBillingModel, v))
+}
+
+// BillingModelIn applies the In predicate on the "billing_model" field.
+func BillingModelIn(vs ...string) predicate.DolaVideoTask {
+	return predicate.DolaVideoTask(sql.FieldIn(FieldBillingModel, vs...))
+}
+
+// BillingModelNotIn applies the NotIn predicate on the "billing_model" field.
+func BillingModelNotIn(vs ...string) predicate.DolaVideoTask {
+	return predicate.DolaVideoTask(sql.FieldNotIn(FieldBillingModel, vs...))
+}
+
+// BillingModelGT applies the GT predicate on the "billing_model" field.
+func BillingModelGT(v string) predicate.DolaVideoTask {
+	return predicate.DolaVideoTask(sql.FieldGT(FieldBillingModel, v))
+}
+
+// BillingModelGTE applies the GTE predicate on the "billing_model" field.
+func BillingModelGTE(v string) predicate.DolaVideoTask {
+	return predicate.DolaVideoTask(sql.FieldGTE(FieldBillingModel, v))
+}
+
+// BillingModelLT applies the LT predicate on the "billing_model" field.
+func BillingModelLT(v string) predicate.DolaVideoTask {
+	return predicate.DolaVideoTask(sql.FieldLT(FieldBillingModel, v))
+}
+
+// BillingModelLTE applies the LTE predicate on the "billing_model" field.
+func BillingModelLTE(v string) predicate.DolaVideoTask {
+	return predicate.DolaVideoTask(sql.FieldLTE(FieldBillingModel, v))
+}
+
+// BillingModelContains applies the Contains predicate on the "billing_model" field.
+func BillingModelContains(v string) predicate.DolaVideoTask {
+	return predicate.DolaVideoTask(sql.FieldContains(FieldBillingModel, v))
+}
+
+// BillingModelHasPrefix applies the HasPrefix predicate on the "billing_model" field.
+func BillingModelHasPrefix(v string) predicate.DolaVideoTask {
+	return predicate.DolaVideoTask(sql.FieldHasPrefix(FieldBillingModel, v))
+}
+
+// BillingModelHasSuffix applies the HasSuffix predicate on the "billing_model" field.
+func BillingModelHasSuffix(v string) predicate.DolaVideoTask {
+	return predicate.DolaVideoTask(sql.FieldHasSuffix(FieldBillingModel, v))
+}
+
+// BillingModelEqualFold applies the EqualFold predicate on the "billing_model" field.
+func BillingModelEqualFold(v string) predicate.DolaVideoTask {
+	return predicate.DolaVideoTask(sql.FieldEqualFold(FieldBillingModel, v))
+}
+
+// BillingModelContainsFold applies the ContainsFold predicate on the "billing_model" field.
+func BillingModelContainsFold(v string) predicate.DolaVideoTask {
+	return predicate.DolaVideoTask(sql.FieldContainsFold(FieldBillingModel, v))
+}
+
+// CreatedAtUtcMsEQ applies the EQ predicate on the "created_at_utc_ms" field.
+func CreatedAtUtcMsEQ(v int64) predicate.DolaVideoTask {
+	return predicate.DolaVideoTask(sql.FieldEQ(FieldCreatedAtUtcMs, v))
+}
+
+// CreatedAtUtcMsNEQ applies the NEQ predicate on the "created_at_utc_ms" field.
+func CreatedAtUtcMsNEQ(v int64) predicate.DolaVideoTask {
+	return predicate.DolaVideoTask(sql.FieldNEQ(FieldCreatedAtUtcMs, v))
+}
+
+// CreatedAtUtcMsIn applies the In predicate on the "created_at_utc_ms" field.
+func CreatedAtUtcMsIn(vs ...int64) predicate.DolaVideoTask {
+	return predicate.DolaVideoTask(sql.FieldIn(FieldCreatedAtUtcMs, vs...))
+}
+
+// CreatedAtUtcMsNotIn applies the NotIn predicate on the "created_at_utc_ms" field.
+func CreatedAtUtcMsNotIn(vs ...int64) predicate.DolaVideoTask {
+	return predicate.DolaVideoTask(sql.FieldNotIn(FieldCreatedAtUtcMs, vs...))
+}
+
+// CreatedAtUtcMsGT applies the GT predicate on the "created_at_utc_ms" field.
+func CreatedAtUtcMsGT(v int64) predicate.DolaVideoTask {
+	return predicate.DolaVideoTask(sql.FieldGT(FieldCreatedAtUtcMs, v))
+}
+
+// CreatedAtUtcMsGTE applies the GTE predicate on the "created_at_utc_ms" field.
+func CreatedAtUtcMsGTE(v int64) predicate.DolaVideoTask {
+	return predicate.DolaVideoTask(sql.FieldGTE(FieldCreatedAtUtcMs, v))
+}
+
+// CreatedAtUtcMsLT applies the LT predicate on the "created_at_utc_ms" field.
+func CreatedAtUtcMsLT(v int64) predicate.DolaVideoTask {
+	return predicate.DolaVideoTask(sql.FieldLT(FieldCreatedAtUtcMs, v))
+}
+
+// CreatedAtUtcMsLTE applies the LTE predicate on the "created_at_utc_ms" field.
+func CreatedAtUtcMsLTE(v int64) predicate.DolaVideoTask {
+	return predicate.DolaVideoTask(sql.FieldLTE(FieldCreatedAtUtcMs, v))
+}
+
+// BillingResolutionEQ applies the EQ predicate on the "billing_resolution" field.
+func BillingResolutionEQ(v string) predicate.DolaVideoTask {
+	return predicate.DolaVideoTask(sql.FieldEQ(FieldBillingResolution, v))
+}
+
+// BillingResolutionNEQ applies the NEQ predicate on the "billing_resolution" field.
+func BillingResolutionNEQ(v string) predicate.DolaVideoTask {
+	return predicate.DolaVideoTask(sql.FieldNEQ(FieldBillingResolution, v))
+}
+
+// BillingResolutionIn applies the In predicate on the "billing_resolution" field.
+func BillingResolutionIn(vs ...string) predicate.DolaVideoTask {
+	return predicate.DolaVideoTask(sql.FieldIn(FieldBillingResolution, vs...))
+}
+
+// BillingResolutionNotIn applies the NotIn predicate on the "billing_resolution" field.
+func BillingResolutionNotIn(vs ...string) predicate.DolaVideoTask {
+	return predicate.DolaVideoTask(sql.FieldNotIn(FieldBillingResolution, vs...))
+}
+
+// BillingResolutionGT applies the GT predicate on the "billing_resolution" field.
+func BillingResolutionGT(v string) predicate.DolaVideoTask {
+	return predicate.DolaVideoTask(sql.FieldGT(FieldBillingResolution, v))
+}
+
+// BillingResolutionGTE applies the GTE predicate on the "billing_resolution" field.
+func BillingResolutionGTE(v string) predicate.DolaVideoTask {
+	return predicate.DolaVideoTask(sql.FieldGTE(FieldBillingResolution, v))
+}
+
+// BillingResolutionLT applies the LT predicate on the "billing_resolution" field.
+func BillingResolutionLT(v string) predicate.DolaVideoTask {
+	return predicate.DolaVideoTask(sql.FieldLT(FieldBillingResolution, v))
+}
+
+// BillingResolutionLTE applies the LTE predicate on the "billing_resolution" field.
+func BillingResolutionLTE(v string) predicate.DolaVideoTask {
+	return predicate.DolaVideoTask(sql.FieldLTE(FieldBillingResolution, v))
+}
+
+// BillingResolutionContains applies the Contains predicate on the "billing_resolution" field.
+func BillingResolutionContains(v string) predicate.DolaVideoTask {
+	return predicate.DolaVideoTask(sql.FieldContains(FieldBillingResolution, v))
+}
+
+// BillingResolutionHasPrefix applies the HasPrefix predicate on the "billing_resolution" field.
+func BillingResolutionHasPrefix(v string) predicate.DolaVideoTask {
+	return predicate.DolaVideoTask(sql.FieldHasPrefix(FieldBillingResolution, v))
+}
+
+// BillingResolutionHasSuffix applies the HasSuffix predicate on the "billing_resolution" field.
+func BillingResolutionHasSuffix(v string) predicate.DolaVideoTask {
+	return predicate.DolaVideoTask(sql.FieldHasSuffix(FieldBillingResolution, v))
+}
+
+// BillingResolutionEqualFold applies the EqualFold predicate on the "billing_resolution" field.
+func BillingResolutionEqualFold(v string) predicate.DolaVideoTask {
+	return predicate.DolaVideoTask(sql.FieldEqualFold(FieldBillingResolution, v))
+}
+
+// BillingResolutionContainsFold applies the ContainsFold predicate on the "billing_resolution" field.
+func BillingResolutionContainsFold(v string) predicate.DolaVideoTask {
+	return predicate.DolaVideoTask(sql.FieldContainsFold(FieldBillingResolution, v))
 }
 
 // LastPolledAtEQ applies the EQ predicate on the "last_polled_at" field.

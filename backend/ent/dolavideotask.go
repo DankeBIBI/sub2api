@@ -57,6 +57,12 @@ type DolaVideoTask struct {
 	RemainingQuota int `json:"remaining_quota,omitempty"`
 	// LastErrorMessage holds the value of the "last_error_message" field.
 	LastErrorMessage *string `json:"last_error_message,omitempty"`
+	// BillingModel holds the value of the "billing_model" field.
+	BillingModel string `json:"billing_model,omitempty"`
+	// CreatedAtUtcMs holds the value of the "created_at_utc_ms" field.
+	CreatedAtUtcMs int64 `json:"created_at_utc_ms,omitempty"`
+	// BillingResolution holds the value of the "billing_resolution" field.
+	BillingResolution string `json:"billing_resolution,omitempty"`
 	// LastPolledAt holds the value of the "last_polled_at" field.
 	LastPolledAt *time.Time `json:"last_polled_at,omitempty"`
 	// PollFailures holds the value of the "poll_failures" field.
@@ -85,9 +91,9 @@ func (*DolaVideoTask) scanValues(columns []string) ([]any, error) {
 			values[i] = new(sql.NullBool)
 		case dolavideotask.FieldOutputDuration:
 			values[i] = new(sql.NullFloat64)
-		case dolavideotask.FieldID, dolavideotask.FieldUserID, dolavideotask.FieldAPIKeyID, dolavideotask.FieldAccountID, dolavideotask.FieldGroupID, dolavideotask.FieldDurationSeconds, dolavideotask.FieldWidth, dolavideotask.FieldHeight, dolavideotask.FieldRemainingQuota, dolavideotask.FieldPollFailures:
+		case dolavideotask.FieldID, dolavideotask.FieldUserID, dolavideotask.FieldAPIKeyID, dolavideotask.FieldAccountID, dolavideotask.FieldGroupID, dolavideotask.FieldDurationSeconds, dolavideotask.FieldWidth, dolavideotask.FieldHeight, dolavideotask.FieldRemainingQuota, dolavideotask.FieldCreatedAtUtcMs, dolavideotask.FieldPollFailures:
 			values[i] = new(sql.NullInt64)
-		case dolavideotask.FieldTaskID, dolavideotask.FieldModel, dolavideotask.FieldUpstreamModel, dolavideotask.FieldPrompt, dolavideotask.FieldRatio, dolavideotask.FieldStatus, dolavideotask.FieldConversationID, dolavideotask.FieldVideoURL, dolavideotask.FieldVid, dolavideotask.FieldSize, dolavideotask.FieldLastErrorMessage:
+		case dolavideotask.FieldTaskID, dolavideotask.FieldModel, dolavideotask.FieldUpstreamModel, dolavideotask.FieldPrompt, dolavideotask.FieldRatio, dolavideotask.FieldStatus, dolavideotask.FieldConversationID, dolavideotask.FieldVideoURL, dolavideotask.FieldVid, dolavideotask.FieldSize, dolavideotask.FieldLastErrorMessage, dolavideotask.FieldBillingModel, dolavideotask.FieldBillingResolution:
 			values[i] = new(sql.NullString)
 		case dolavideotask.FieldLastPolledAt, dolavideotask.FieldBilledAt, dolavideotask.FieldUserDeletedAt, dolavideotask.FieldCreatedAt, dolavideotask.FieldUpdatedAt, dolavideotask.FieldCompletedAt:
 			values[i] = new(sql.NullTime)
@@ -237,6 +243,24 @@ func (_m *DolaVideoTask) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.LastErrorMessage = new(string)
 				*_m.LastErrorMessage = value.String
+			}
+		case dolavideotask.FieldBillingModel:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field billing_model", values[i])
+			} else if value.Valid {
+				_m.BillingModel = value.String
+			}
+		case dolavideotask.FieldCreatedAtUtcMs:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field created_at_utc_ms", values[i])
+			} else if value.Valid {
+				_m.CreatedAtUtcMs = value.Int64
+			}
+		case dolavideotask.FieldBillingResolution:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field billing_resolution", values[i])
+			} else if value.Valid {
+				_m.BillingResolution = value.String
 			}
 		case dolavideotask.FieldLastPolledAt:
 			if value, ok := values[i].(*sql.NullTime); !ok {
@@ -397,6 +421,15 @@ func (_m *DolaVideoTask) String() string {
 		builder.WriteString("last_error_message=")
 		builder.WriteString(*v)
 	}
+	builder.WriteString(", ")
+	builder.WriteString("billing_model=")
+	builder.WriteString(_m.BillingModel)
+	builder.WriteString(", ")
+	builder.WriteString("created_at_utc_ms=")
+	builder.WriteString(fmt.Sprintf("%v", _m.CreatedAtUtcMs))
+	builder.WriteString(", ")
+	builder.WriteString("billing_resolution=")
+	builder.WriteString(_m.BillingResolution)
 	builder.WriteString(", ")
 	if v := _m.LastPolledAt; v != nil {
 		builder.WriteString("last_polled_at=")

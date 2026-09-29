@@ -47,11 +47,15 @@ type DolaVideoStore interface {
 	// ReassignAccount 在失败转移后把任务改绑到真正建会话的账号。
 	ReassignAccount(ctx context.Context, taskID string, accountID int64) error
 	MarkCompleted(ctx context.Context, taskID string, result *dola.VideoResult, remainingQuota int) error
+	// MarkFailed 置为 failed 并保留错误原因。
 	MarkFailed(ctx context.Context, taskID string, message string) error
 	// MarkPolled 记录一次轮询尝试（写 last_polled_at 并累加 poll_failures），
 	// 供 GetTask 做节流与失败上限判定。
 	MarkPolled(ctx context.Context, taskID string, failed bool) error
-	MarkBilled(ctx context.Context, taskID string) error
+	// ClaimBilling 原子领取计费权；true = 本次应当扣费。
+	ClaimBilling(ctx context.Context, taskID string) (bool, error)
+	// ReleaseBilling 回滚计费权（扣费失败时调用）。
+	ReleaseBilling(ctx context.Context, taskID string) error
 
 	// 每日额度统计端口
 	DolaDailyUsageCounts(ctx context.Context, accountID int64, day string) (map[string]int, error)
@@ -81,6 +85,12 @@ type DolaVideoTaskInput struct {
 	Prompt          string
 	Ratio           string
 	DurationSeconds int
+	// BillingModel 是计费用的模型名（通常等于 Model）。
+	BillingModel string
+	// CreatedAtUnixMilli 是提交时刻（毫秒），作为定价锚点。
+	CreatedAtUnixMilli int64
+	// BillingResolution 是提交时请求的分辨率档位。
+	BillingResolution string
 }
 
 // DolaVideoTaskRecord 是从存储读回的任务快照。
@@ -101,7 +111,13 @@ type DolaVideoTaskRecord struct {
 	OutputDuration   float64
 	RemainingQuota   int
 	LastErrorMessage string
-	Billed           bool
+	// BillingModel 是提交时快照的计费模型（客户端请求的模型名）。
+	BillingModel string
+	// CreatedAtUnixMilli 是提交时刻，作为定价时刻传入，避免跨时段变价。
+	CreatedAtUnixMilli int64
+	// BillingResolution 是计费分辨率档位，出片后以上游实际尺寸为准。
+	BillingResolution string
+	Billed            bool
 	// LastPolledAt 是上次向上游发起轮询的时刻（nil = 从未轮询过）。
 	LastPolledAt *time.Time
 	// PollFailures 是连续轮询失败次数。
@@ -114,6 +130,9 @@ type DolaVideoTaskRecord struct {
 type DolaVideoService struct {
 	store DolaVideoStore
 	pool  DolaVideoAccountPool
+	// gateway 提供 RecordUsage：dola 视频走与其它平台同一套计费口径，
+	// 复用而不是自己算，否则定价规则会分叉。
+	gateway *OpenAIGatewayService
 	// platformProxy 是平台级代理的静态快照（仅测试/无 settings 场景用），
 	// 生产路径由 resolveProxy 惰性读取。
 	platformProxy string
@@ -131,10 +150,11 @@ func newDolaClient() *dola.Client {
 // NewDolaVideoService 构造 dola 视频服务。
 //
 // 平台代理走 resolveProxy 惰性读取（由 wire 注入），不在这里传值。
-func NewDolaVideoService(store DolaVideoStore, pool DolaVideoAccountPool) *DolaVideoService {
+func NewDolaVideoService(store DolaVideoStore, pool DolaVideoAccountPool, gateway *OpenAIGatewayService) *DolaVideoService {
 	return &DolaVideoService{
 		store:     store,
 		pool:      pool,
+		gateway:   gateway,
 		newClient: newDolaClient,
 	}
 }
@@ -163,6 +183,9 @@ type SubmitInput struct {
 	Prompt          string
 	Ratio           string
 	DurationSeconds int
+	// Resolution 是客户端请求的原始 size（如 1280x720），仅用于计费快照。
+	// 不直接存为计费档位：出片后以上游实际尺寸为准更准。
+	Resolution string
 }
 
 // Submit 提交一个 dola 视频生成任务。
@@ -209,6 +232,10 @@ func (s *DolaVideoService) Submit(ctx context.Context, in SubmitInput) (DolaVide
 		Prompt:          in.Prompt,
 		Ratio:           ratio,
 		DurationSeconds: duration,
+		// 计费快照：完成观测在另一次 HTTP 请求里发生，那时拿不到提交参数。
+		BillingModel:       in.Model,
+		CreatedAtUnixMilli: time.Now().UnixMilli(),
+		BillingResolution:  dolaResolutionFromRawSize(in.Resolution),
 	})
 	if err != nil {
 		return DolaVideoTaskRecord{}, fmt.Errorf("dola: 创建任务失败: %w", err)
@@ -512,6 +539,17 @@ func (s *DolaVideoService) pollTask(ctx context.Context, record *DolaVideoTaskRe
 	return record, nil
 }
 
+// GetAccountByID 按 ID 取回 dola 账号。
+// 主要给计费用：把用量归因到具体账号上。
+func (s *DolaVideoService) GetAccountByID(ctx context.Context, accountID int64) (*Account, error) {
+	acc, err := s.pool.GetAccountByID(ctx, accountID)
+	if err != nil {
+		return nil, err
+	}
+
+	return &acc, nil
+}
+
 // findDolaAccountByID 找回提交时的那个账号。
 //
 // 必须拿回**同一个**账号：换号会拿不到原会话的产物。
@@ -549,11 +587,6 @@ func (s *DolaVideoService) OpenVideoStream(ctx context.Context, taskID string, u
 	}
 
 	return record.VideoURL, nil
-}
-
-// MarkBilled 标记任务已结算，防止客户端重复观测 content 时二次计费。
-func (s *DolaVideoService) MarkBilled(ctx context.Context, taskID string) error {
-	return s.store.MarkBilled(ctx, taskID)
 }
 
 // dolaVideoSizeTag 把宽高归一成 "WxH" 标签。

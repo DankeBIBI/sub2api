@@ -20760,51 +20760,55 @@ func (m *CompositeModelRouteMutation) ResetEdge(name string) error {
 // DolaVideoTaskMutation represents an operation that mutates the DolaVideoTask nodes in the graph.
 type DolaVideoTaskMutation struct {
 	config
-	op                  Op
-	typ                 string
-	id                  *int64
-	task_id             *string
-	user_id             *int64
-	adduser_id          *int64
-	api_key_id          *int64
-	addapi_key_id       *int64
-	account_id          *int64
-	addaccount_id       *int64
-	group_id            *int64
-	addgroup_id         *int64
-	model               *string
-	upstream_model      *string
-	prompt              *string
-	ratio               *string
-	duration_seconds    *int
-	addduration_seconds *int
-	status              *string
-	conversation_id     *string
-	video_url           *string
-	vid                 *string
-	output_duration     *float64
-	addoutput_duration  *float64
-	width               *int
-	addwidth            *int
-	height              *int
-	addheight           *int
-	size                *string
-	remaining_quota     *int
-	addremaining_quota  *int
-	last_error_message  *string
-	last_polled_at      *time.Time
-	poll_failures       *int
-	addpoll_failures    *int
-	billed              *bool
-	billed_at           *time.Time
-	user_deleted_at     *time.Time
-	created_at          *time.Time
-	updated_at          *time.Time
-	completed_at        *time.Time
-	clearedFields       map[string]struct{}
-	done                bool
-	oldValue            func(context.Context) (*DolaVideoTask, error)
-	predicates          []predicate.DolaVideoTask
+	op                   Op
+	typ                  string
+	id                   *int64
+	task_id              *string
+	user_id              *int64
+	adduser_id           *int64
+	api_key_id           *int64
+	addapi_key_id        *int64
+	account_id           *int64
+	addaccount_id        *int64
+	group_id             *int64
+	addgroup_id          *int64
+	model                *string
+	upstream_model       *string
+	prompt               *string
+	ratio                *string
+	duration_seconds     *int
+	addduration_seconds  *int
+	status               *string
+	conversation_id      *string
+	video_url            *string
+	vid                  *string
+	output_duration      *float64
+	addoutput_duration   *float64
+	width                *int
+	addwidth             *int
+	height               *int
+	addheight            *int
+	size                 *string
+	remaining_quota      *int
+	addremaining_quota   *int
+	last_error_message   *string
+	billing_model        *string
+	created_at_utc_ms    *int64
+	addcreated_at_utc_ms *int64
+	billing_resolution   *string
+	last_polled_at       *time.Time
+	poll_failures        *int
+	addpoll_failures     *int
+	billed               *bool
+	billed_at            *time.Time
+	user_deleted_at      *time.Time
+	created_at           *time.Time
+	updated_at           *time.Time
+	completed_at         *time.Time
+	clearedFields        map[string]struct{}
+	done                 bool
+	oldValue             func(context.Context) (*DolaVideoTask, error)
+	predicates           []predicate.DolaVideoTask
 }
 
 var _ ent.Mutation = (*DolaVideoTaskMutation)(nil)
@@ -21885,6 +21889,134 @@ func (m *DolaVideoTaskMutation) ResetLastErrorMessage() {
 	delete(m.clearedFields, dolavideotask.FieldLastErrorMessage)
 }
 
+// SetBillingModel sets the "billing_model" field.
+func (m *DolaVideoTaskMutation) SetBillingModel(s string) {
+	m.billing_model = &s
+}
+
+// BillingModel returns the value of the "billing_model" field in the mutation.
+func (m *DolaVideoTaskMutation) BillingModel() (r string, exists bool) {
+	v := m.billing_model
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldBillingModel returns the old "billing_model" field's value of the DolaVideoTask entity.
+// If the DolaVideoTask object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DolaVideoTaskMutation) OldBillingModel(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldBillingModel is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldBillingModel requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldBillingModel: %w", err)
+	}
+	return oldValue.BillingModel, nil
+}
+
+// ResetBillingModel resets all changes to the "billing_model" field.
+func (m *DolaVideoTaskMutation) ResetBillingModel() {
+	m.billing_model = nil
+}
+
+// SetCreatedAtUtcMs sets the "created_at_utc_ms" field.
+func (m *DolaVideoTaskMutation) SetCreatedAtUtcMs(i int64) {
+	m.created_at_utc_ms = &i
+	m.addcreated_at_utc_ms = nil
+}
+
+// CreatedAtUtcMs returns the value of the "created_at_utc_ms" field in the mutation.
+func (m *DolaVideoTaskMutation) CreatedAtUtcMs() (r int64, exists bool) {
+	v := m.created_at_utc_ms
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAtUtcMs returns the old "created_at_utc_ms" field's value of the DolaVideoTask entity.
+// If the DolaVideoTask object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DolaVideoTaskMutation) OldCreatedAtUtcMs(ctx context.Context) (v int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAtUtcMs is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAtUtcMs requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAtUtcMs: %w", err)
+	}
+	return oldValue.CreatedAtUtcMs, nil
+}
+
+// AddCreatedAtUtcMs adds i to the "created_at_utc_ms" field.
+func (m *DolaVideoTaskMutation) AddCreatedAtUtcMs(i int64) {
+	if m.addcreated_at_utc_ms != nil {
+		*m.addcreated_at_utc_ms += i
+	} else {
+		m.addcreated_at_utc_ms = &i
+	}
+}
+
+// AddedCreatedAtUtcMs returns the value that was added to the "created_at_utc_ms" field in this mutation.
+func (m *DolaVideoTaskMutation) AddedCreatedAtUtcMs() (r int64, exists bool) {
+	v := m.addcreated_at_utc_ms
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetCreatedAtUtcMs resets all changes to the "created_at_utc_ms" field.
+func (m *DolaVideoTaskMutation) ResetCreatedAtUtcMs() {
+	m.created_at_utc_ms = nil
+	m.addcreated_at_utc_ms = nil
+}
+
+// SetBillingResolution sets the "billing_resolution" field.
+func (m *DolaVideoTaskMutation) SetBillingResolution(s string) {
+	m.billing_resolution = &s
+}
+
+// BillingResolution returns the value of the "billing_resolution" field in the mutation.
+func (m *DolaVideoTaskMutation) BillingResolution() (r string, exists bool) {
+	v := m.billing_resolution
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldBillingResolution returns the old "billing_resolution" field's value of the DolaVideoTask entity.
+// If the DolaVideoTask object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DolaVideoTaskMutation) OldBillingResolution(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldBillingResolution is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldBillingResolution requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldBillingResolution: %w", err)
+	}
+	return oldValue.BillingResolution, nil
+}
+
+// ResetBillingResolution resets all changes to the "billing_resolution" field.
+func (m *DolaVideoTaskMutation) ResetBillingResolution() {
+	m.billing_resolution = nil
+}
+
 // SetLastPolledAt sets the "last_polled_at" field.
 func (m *DolaVideoTaskMutation) SetLastPolledAt(t time.Time) {
 	m.last_polled_at = &t
@@ -22279,7 +22411,7 @@ func (m *DolaVideoTaskMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *DolaVideoTaskMutation) Fields() []string {
-	fields := make([]string, 0, 28)
+	fields := make([]string, 0, 31)
 	if m.task_id != nil {
 		fields = append(fields, dolavideotask.FieldTaskID)
 	}
@@ -22339,6 +22471,15 @@ func (m *DolaVideoTaskMutation) Fields() []string {
 	}
 	if m.last_error_message != nil {
 		fields = append(fields, dolavideotask.FieldLastErrorMessage)
+	}
+	if m.billing_model != nil {
+		fields = append(fields, dolavideotask.FieldBillingModel)
+	}
+	if m.created_at_utc_ms != nil {
+		fields = append(fields, dolavideotask.FieldCreatedAtUtcMs)
+	}
+	if m.billing_resolution != nil {
+		fields = append(fields, dolavideotask.FieldBillingResolution)
 	}
 	if m.last_polled_at != nil {
 		fields = append(fields, dolavideotask.FieldLastPolledAt)
@@ -22412,6 +22553,12 @@ func (m *DolaVideoTaskMutation) Field(name string) (ent.Value, bool) {
 		return m.RemainingQuota()
 	case dolavideotask.FieldLastErrorMessage:
 		return m.LastErrorMessage()
+	case dolavideotask.FieldBillingModel:
+		return m.BillingModel()
+	case dolavideotask.FieldCreatedAtUtcMs:
+		return m.CreatedAtUtcMs()
+	case dolavideotask.FieldBillingResolution:
+		return m.BillingResolution()
 	case dolavideotask.FieldLastPolledAt:
 		return m.LastPolledAt()
 	case dolavideotask.FieldPollFailures:
@@ -22477,6 +22624,12 @@ func (m *DolaVideoTaskMutation) OldField(ctx context.Context, name string) (ent.
 		return m.OldRemainingQuota(ctx)
 	case dolavideotask.FieldLastErrorMessage:
 		return m.OldLastErrorMessage(ctx)
+	case dolavideotask.FieldBillingModel:
+		return m.OldBillingModel(ctx)
+	case dolavideotask.FieldCreatedAtUtcMs:
+		return m.OldCreatedAtUtcMs(ctx)
+	case dolavideotask.FieldBillingResolution:
+		return m.OldBillingResolution(ctx)
 	case dolavideotask.FieldLastPolledAt:
 		return m.OldLastPolledAt(ctx)
 	case dolavideotask.FieldPollFailures:
@@ -22642,6 +22795,27 @@ func (m *DolaVideoTaskMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetLastErrorMessage(v)
 		return nil
+	case dolavideotask.FieldBillingModel:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetBillingModel(v)
+		return nil
+	case dolavideotask.FieldCreatedAtUtcMs:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAtUtcMs(v)
+		return nil
+	case dolavideotask.FieldBillingResolution:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetBillingResolution(v)
+		return nil
 	case dolavideotask.FieldLastPolledAt:
 		v, ok := value.(time.Time)
 		if !ok {
@@ -22733,6 +22907,9 @@ func (m *DolaVideoTaskMutation) AddedFields() []string {
 	if m.addremaining_quota != nil {
 		fields = append(fields, dolavideotask.FieldRemainingQuota)
 	}
+	if m.addcreated_at_utc_ms != nil {
+		fields = append(fields, dolavideotask.FieldCreatedAtUtcMs)
+	}
 	if m.addpoll_failures != nil {
 		fields = append(fields, dolavideotask.FieldPollFailures)
 	}
@@ -22762,6 +22939,8 @@ func (m *DolaVideoTaskMutation) AddedField(name string) (ent.Value, bool) {
 		return m.AddedHeight()
 	case dolavideotask.FieldRemainingQuota:
 		return m.AddedRemainingQuota()
+	case dolavideotask.FieldCreatedAtUtcMs:
+		return m.AddedCreatedAtUtcMs()
 	case dolavideotask.FieldPollFailures:
 		return m.AddedPollFailures()
 	}
@@ -22835,6 +23014,13 @@ func (m *DolaVideoTaskMutation) AddField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.AddRemainingQuota(v)
+		return nil
+	case dolavideotask.FieldCreatedAtUtcMs:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddCreatedAtUtcMs(v)
 		return nil
 	case dolavideotask.FieldPollFailures:
 		v, ok := value.(int)
@@ -22992,6 +23178,15 @@ func (m *DolaVideoTaskMutation) ResetField(name string) error {
 		return nil
 	case dolavideotask.FieldLastErrorMessage:
 		m.ResetLastErrorMessage()
+		return nil
+	case dolavideotask.FieldBillingModel:
+		m.ResetBillingModel()
+		return nil
+	case dolavideotask.FieldCreatedAtUtcMs:
+		m.ResetCreatedAtUtcMs()
+		return nil
+	case dolavideotask.FieldBillingResolution:
+		m.ResetBillingResolution()
 		return nil
 	case dolavideotask.FieldLastPolledAt:
 		m.ResetLastPolledAt()

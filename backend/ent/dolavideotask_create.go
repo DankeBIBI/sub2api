@@ -270,6 +270,48 @@ func (_c *DolaVideoTaskCreate) SetNillableLastErrorMessage(v *string) *DolaVideo
 	return _c
 }
 
+// SetBillingModel sets the "billing_model" field.
+func (_c *DolaVideoTaskCreate) SetBillingModel(v string) *DolaVideoTaskCreate {
+	_c.mutation.SetBillingModel(v)
+	return _c
+}
+
+// SetNillableBillingModel sets the "billing_model" field if the given value is not nil.
+func (_c *DolaVideoTaskCreate) SetNillableBillingModel(v *string) *DolaVideoTaskCreate {
+	if v != nil {
+		_c.SetBillingModel(*v)
+	}
+	return _c
+}
+
+// SetCreatedAtUtcMs sets the "created_at_utc_ms" field.
+func (_c *DolaVideoTaskCreate) SetCreatedAtUtcMs(v int64) *DolaVideoTaskCreate {
+	_c.mutation.SetCreatedAtUtcMs(v)
+	return _c
+}
+
+// SetNillableCreatedAtUtcMs sets the "created_at_utc_ms" field if the given value is not nil.
+func (_c *DolaVideoTaskCreate) SetNillableCreatedAtUtcMs(v *int64) *DolaVideoTaskCreate {
+	if v != nil {
+		_c.SetCreatedAtUtcMs(*v)
+	}
+	return _c
+}
+
+// SetBillingResolution sets the "billing_resolution" field.
+func (_c *DolaVideoTaskCreate) SetBillingResolution(v string) *DolaVideoTaskCreate {
+	_c.mutation.SetBillingResolution(v)
+	return _c
+}
+
+// SetNillableBillingResolution sets the "billing_resolution" field if the given value is not nil.
+func (_c *DolaVideoTaskCreate) SetNillableBillingResolution(v *string) *DolaVideoTaskCreate {
+	if v != nil {
+		_c.SetBillingResolution(*v)
+	}
+	return _c
+}
+
 // SetLastPolledAt sets the "last_polled_at" field.
 func (_c *DolaVideoTaskCreate) SetLastPolledAt(v time.Time) *DolaVideoTaskCreate {
 	_c.mutation.SetLastPolledAt(v)
@@ -457,6 +499,18 @@ func (_c *DolaVideoTaskCreate) defaults() {
 		v := dolavideotask.DefaultRemainingQuota
 		_c.mutation.SetRemainingQuota(v)
 	}
+	if _, ok := _c.mutation.BillingModel(); !ok {
+		v := dolavideotask.DefaultBillingModel
+		_c.mutation.SetBillingModel(v)
+	}
+	if _, ok := _c.mutation.CreatedAtUtcMs(); !ok {
+		v := dolavideotask.DefaultCreatedAtUtcMs
+		_c.mutation.SetCreatedAtUtcMs(v)
+	}
+	if _, ok := _c.mutation.BillingResolution(); !ok {
+		v := dolavideotask.DefaultBillingResolution
+		_c.mutation.SetBillingResolution(v)
+	}
 	if _, ok := _c.mutation.PollFailures(); !ok {
 		v := dolavideotask.DefaultPollFailures
 		_c.mutation.SetPollFailures(v)
@@ -558,6 +612,25 @@ func (_c *DolaVideoTaskCreate) check() error {
 	}
 	if _, ok := _c.mutation.RemainingQuota(); !ok {
 		return &ValidationError{Name: "remaining_quota", err: errors.New(`ent: missing required field "DolaVideoTask.remaining_quota"`)}
+	}
+	if _, ok := _c.mutation.BillingModel(); !ok {
+		return &ValidationError{Name: "billing_model", err: errors.New(`ent: missing required field "DolaVideoTask.billing_model"`)}
+	}
+	if v, ok := _c.mutation.BillingModel(); ok {
+		if err := dolavideotask.BillingModelValidator(v); err != nil {
+			return &ValidationError{Name: "billing_model", err: fmt.Errorf(`ent: validator failed for field "DolaVideoTask.billing_model": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.CreatedAtUtcMs(); !ok {
+		return &ValidationError{Name: "created_at_utc_ms", err: errors.New(`ent: missing required field "DolaVideoTask.created_at_utc_ms"`)}
+	}
+	if _, ok := _c.mutation.BillingResolution(); !ok {
+		return &ValidationError{Name: "billing_resolution", err: errors.New(`ent: missing required field "DolaVideoTask.billing_resolution"`)}
+	}
+	if v, ok := _c.mutation.BillingResolution(); ok {
+		if err := dolavideotask.BillingResolutionValidator(v); err != nil {
+			return &ValidationError{Name: "billing_resolution", err: fmt.Errorf(`ent: validator failed for field "DolaVideoTask.billing_resolution": %w`, err)}
+		}
 	}
 	if _, ok := _c.mutation.PollFailures(); !ok {
 		return &ValidationError{Name: "poll_failures", err: errors.New(`ent: missing required field "DolaVideoTask.poll_failures"`)}
@@ -677,6 +750,18 @@ func (_c *DolaVideoTaskCreate) createSpec() (*DolaVideoTask, *sqlgraph.CreateSpe
 	if value, ok := _c.mutation.LastErrorMessage(); ok {
 		_spec.SetField(dolavideotask.FieldLastErrorMessage, field.TypeString, value)
 		_node.LastErrorMessage = &value
+	}
+	if value, ok := _c.mutation.BillingModel(); ok {
+		_spec.SetField(dolavideotask.FieldBillingModel, field.TypeString, value)
+		_node.BillingModel = value
+	}
+	if value, ok := _c.mutation.CreatedAtUtcMs(); ok {
+		_spec.SetField(dolavideotask.FieldCreatedAtUtcMs, field.TypeInt64, value)
+		_node.CreatedAtUtcMs = value
+	}
+	if value, ok := _c.mutation.BillingResolution(); ok {
+		_spec.SetField(dolavideotask.FieldBillingResolution, field.TypeString, value)
+		_node.BillingResolution = value
 	}
 	if value, ok := _c.mutation.LastPolledAt(); ok {
 		_spec.SetField(dolavideotask.FieldLastPolledAt, field.TypeTime, value)
@@ -1077,6 +1162,48 @@ func (u *DolaVideoTaskUpsert) UpdateLastErrorMessage() *DolaVideoTaskUpsert {
 // ClearLastErrorMessage clears the value of the "last_error_message" field.
 func (u *DolaVideoTaskUpsert) ClearLastErrorMessage() *DolaVideoTaskUpsert {
 	u.SetNull(dolavideotask.FieldLastErrorMessage)
+	return u
+}
+
+// SetBillingModel sets the "billing_model" field.
+func (u *DolaVideoTaskUpsert) SetBillingModel(v string) *DolaVideoTaskUpsert {
+	u.Set(dolavideotask.FieldBillingModel, v)
+	return u
+}
+
+// UpdateBillingModel sets the "billing_model" field to the value that was provided on create.
+func (u *DolaVideoTaskUpsert) UpdateBillingModel() *DolaVideoTaskUpsert {
+	u.SetExcluded(dolavideotask.FieldBillingModel)
+	return u
+}
+
+// SetCreatedAtUtcMs sets the "created_at_utc_ms" field.
+func (u *DolaVideoTaskUpsert) SetCreatedAtUtcMs(v int64) *DolaVideoTaskUpsert {
+	u.Set(dolavideotask.FieldCreatedAtUtcMs, v)
+	return u
+}
+
+// UpdateCreatedAtUtcMs sets the "created_at_utc_ms" field to the value that was provided on create.
+func (u *DolaVideoTaskUpsert) UpdateCreatedAtUtcMs() *DolaVideoTaskUpsert {
+	u.SetExcluded(dolavideotask.FieldCreatedAtUtcMs)
+	return u
+}
+
+// AddCreatedAtUtcMs adds v to the "created_at_utc_ms" field.
+func (u *DolaVideoTaskUpsert) AddCreatedAtUtcMs(v int64) *DolaVideoTaskUpsert {
+	u.Add(dolavideotask.FieldCreatedAtUtcMs, v)
+	return u
+}
+
+// SetBillingResolution sets the "billing_resolution" field.
+func (u *DolaVideoTaskUpsert) SetBillingResolution(v string) *DolaVideoTaskUpsert {
+	u.Set(dolavideotask.FieldBillingResolution, v)
+	return u
+}
+
+// UpdateBillingResolution sets the "billing_resolution" field to the value that was provided on create.
+func (u *DolaVideoTaskUpsert) UpdateBillingResolution() *DolaVideoTaskUpsert {
+	u.SetExcluded(dolavideotask.FieldBillingResolution)
 	return u
 }
 
@@ -1610,6 +1737,55 @@ func (u *DolaVideoTaskUpsertOne) UpdateLastErrorMessage() *DolaVideoTaskUpsertOn
 func (u *DolaVideoTaskUpsertOne) ClearLastErrorMessage() *DolaVideoTaskUpsertOne {
 	return u.Update(func(s *DolaVideoTaskUpsert) {
 		s.ClearLastErrorMessage()
+	})
+}
+
+// SetBillingModel sets the "billing_model" field.
+func (u *DolaVideoTaskUpsertOne) SetBillingModel(v string) *DolaVideoTaskUpsertOne {
+	return u.Update(func(s *DolaVideoTaskUpsert) {
+		s.SetBillingModel(v)
+	})
+}
+
+// UpdateBillingModel sets the "billing_model" field to the value that was provided on create.
+func (u *DolaVideoTaskUpsertOne) UpdateBillingModel() *DolaVideoTaskUpsertOne {
+	return u.Update(func(s *DolaVideoTaskUpsert) {
+		s.UpdateBillingModel()
+	})
+}
+
+// SetCreatedAtUtcMs sets the "created_at_utc_ms" field.
+func (u *DolaVideoTaskUpsertOne) SetCreatedAtUtcMs(v int64) *DolaVideoTaskUpsertOne {
+	return u.Update(func(s *DolaVideoTaskUpsert) {
+		s.SetCreatedAtUtcMs(v)
+	})
+}
+
+// AddCreatedAtUtcMs adds v to the "created_at_utc_ms" field.
+func (u *DolaVideoTaskUpsertOne) AddCreatedAtUtcMs(v int64) *DolaVideoTaskUpsertOne {
+	return u.Update(func(s *DolaVideoTaskUpsert) {
+		s.AddCreatedAtUtcMs(v)
+	})
+}
+
+// UpdateCreatedAtUtcMs sets the "created_at_utc_ms" field to the value that was provided on create.
+func (u *DolaVideoTaskUpsertOne) UpdateCreatedAtUtcMs() *DolaVideoTaskUpsertOne {
+	return u.Update(func(s *DolaVideoTaskUpsert) {
+		s.UpdateCreatedAtUtcMs()
+	})
+}
+
+// SetBillingResolution sets the "billing_resolution" field.
+func (u *DolaVideoTaskUpsertOne) SetBillingResolution(v string) *DolaVideoTaskUpsertOne {
+	return u.Update(func(s *DolaVideoTaskUpsert) {
+		s.SetBillingResolution(v)
+	})
+}
+
+// UpdateBillingResolution sets the "billing_resolution" field to the value that was provided on create.
+func (u *DolaVideoTaskUpsertOne) UpdateBillingResolution() *DolaVideoTaskUpsertOne {
+	return u.Update(func(s *DolaVideoTaskUpsert) {
+		s.UpdateBillingResolution()
 	})
 }
 
@@ -2328,6 +2504,55 @@ func (u *DolaVideoTaskUpsertBulk) UpdateLastErrorMessage() *DolaVideoTaskUpsertB
 func (u *DolaVideoTaskUpsertBulk) ClearLastErrorMessage() *DolaVideoTaskUpsertBulk {
 	return u.Update(func(s *DolaVideoTaskUpsert) {
 		s.ClearLastErrorMessage()
+	})
+}
+
+// SetBillingModel sets the "billing_model" field.
+func (u *DolaVideoTaskUpsertBulk) SetBillingModel(v string) *DolaVideoTaskUpsertBulk {
+	return u.Update(func(s *DolaVideoTaskUpsert) {
+		s.SetBillingModel(v)
+	})
+}
+
+// UpdateBillingModel sets the "billing_model" field to the value that was provided on create.
+func (u *DolaVideoTaskUpsertBulk) UpdateBillingModel() *DolaVideoTaskUpsertBulk {
+	return u.Update(func(s *DolaVideoTaskUpsert) {
+		s.UpdateBillingModel()
+	})
+}
+
+// SetCreatedAtUtcMs sets the "created_at_utc_ms" field.
+func (u *DolaVideoTaskUpsertBulk) SetCreatedAtUtcMs(v int64) *DolaVideoTaskUpsertBulk {
+	return u.Update(func(s *DolaVideoTaskUpsert) {
+		s.SetCreatedAtUtcMs(v)
+	})
+}
+
+// AddCreatedAtUtcMs adds v to the "created_at_utc_ms" field.
+func (u *DolaVideoTaskUpsertBulk) AddCreatedAtUtcMs(v int64) *DolaVideoTaskUpsertBulk {
+	return u.Update(func(s *DolaVideoTaskUpsert) {
+		s.AddCreatedAtUtcMs(v)
+	})
+}
+
+// UpdateCreatedAtUtcMs sets the "created_at_utc_ms" field to the value that was provided on create.
+func (u *DolaVideoTaskUpsertBulk) UpdateCreatedAtUtcMs() *DolaVideoTaskUpsertBulk {
+	return u.Update(func(s *DolaVideoTaskUpsert) {
+		s.UpdateCreatedAtUtcMs()
+	})
+}
+
+// SetBillingResolution sets the "billing_resolution" field.
+func (u *DolaVideoTaskUpsertBulk) SetBillingResolution(v string) *DolaVideoTaskUpsertBulk {
+	return u.Update(func(s *DolaVideoTaskUpsert) {
+		s.SetBillingResolution(v)
+	})
+}
+
+// UpdateBillingResolution sets the "billing_resolution" field to the value that was provided on create.
+func (u *DolaVideoTaskUpsertBulk) UpdateBillingResolution() *DolaVideoTaskUpsertBulk {
+	return u.Update(func(s *DolaVideoTaskUpsert) {
+		s.UpdateBillingResolution()
 	})
 }
 
