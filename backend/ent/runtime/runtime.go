@@ -20,6 +20,7 @@ import (
 	"github.com/Wei-Shaw/sub2api/ent/channelmonitorhistory"
 	"github.com/Wei-Shaw/sub2api/ent/channelmonitorrequesttemplate"
 	"github.com/Wei-Shaw/sub2api/ent/compositemodelroute"
+	"github.com/Wei-Shaw/sub2api/ent/dolavideotask"
 	"github.com/Wei-Shaw/sub2api/ent/errorpassthroughrule"
 	"github.com/Wei-Shaw/sub2api/ent/group"
 	"github.com/Wei-Shaw/sub2api/ent/idempotencyrecord"
@@ -927,6 +928,86 @@ func init() {
 	compositemodelrouteDescEnabled := compositemodelrouteFields[7].Descriptor()
 	// compositemodelroute.DefaultEnabled holds the default value on creation for the enabled field.
 	compositemodelroute.DefaultEnabled = compositemodelrouteDescEnabled.Default.(bool)
+	dolavideotaskFields := schema.DolaVideoTask{}.Fields()
+	_ = dolavideotaskFields
+	// dolavideotaskDescTaskID is the schema descriptor for task_id field.
+	dolavideotaskDescTaskID := dolavideotaskFields[0].Descriptor()
+	// dolavideotask.TaskIDValidator is a validator for the "task_id" field. It is called by the builders before save.
+	dolavideotask.TaskIDValidator = dolavideotaskDescTaskID.Validators[0].(func(string) error)
+	// dolavideotaskDescModel is the schema descriptor for model field.
+	dolavideotaskDescModel := dolavideotaskFields[5].Descriptor()
+	// dolavideotask.ModelValidator is a validator for the "model" field. It is called by the builders before save.
+	dolavideotask.ModelValidator = dolavideotaskDescModel.Validators[0].(func(string) error)
+	// dolavideotaskDescUpstreamModel is the schema descriptor for upstream_model field.
+	dolavideotaskDescUpstreamModel := dolavideotaskFields[6].Descriptor()
+	// dolavideotask.DefaultUpstreamModel holds the default value on creation for the upstream_model field.
+	dolavideotask.DefaultUpstreamModel = dolavideotaskDescUpstreamModel.Default.(string)
+	// dolavideotask.UpstreamModelValidator is a validator for the "upstream_model" field. It is called by the builders before save.
+	dolavideotask.UpstreamModelValidator = dolavideotaskDescUpstreamModel.Validators[0].(func(string) error)
+	// dolavideotaskDescPrompt is the schema descriptor for prompt field.
+	dolavideotaskDescPrompt := dolavideotaskFields[7].Descriptor()
+	// dolavideotask.DefaultPrompt holds the default value on creation for the prompt field.
+	dolavideotask.DefaultPrompt = dolavideotaskDescPrompt.Default.(string)
+	// dolavideotaskDescRatio is the schema descriptor for ratio field.
+	dolavideotaskDescRatio := dolavideotaskFields[8].Descriptor()
+	// dolavideotask.DefaultRatio holds the default value on creation for the ratio field.
+	dolavideotask.DefaultRatio = dolavideotaskDescRatio.Default.(string)
+	// dolavideotask.RatioValidator is a validator for the "ratio" field. It is called by the builders before save.
+	dolavideotask.RatioValidator = dolavideotaskDescRatio.Validators[0].(func(string) error)
+	// dolavideotaskDescDurationSeconds is the schema descriptor for duration_seconds field.
+	dolavideotaskDescDurationSeconds := dolavideotaskFields[9].Descriptor()
+	// dolavideotask.DefaultDurationSeconds holds the default value on creation for the duration_seconds field.
+	dolavideotask.DefaultDurationSeconds = dolavideotaskDescDurationSeconds.Default.(int)
+	// dolavideotaskDescStatus is the schema descriptor for status field.
+	dolavideotaskDescStatus := dolavideotaskFields[10].Descriptor()
+	// dolavideotask.DefaultStatus holds the default value on creation for the status field.
+	dolavideotask.DefaultStatus = dolavideotaskDescStatus.Default.(string)
+	// dolavideotask.StatusValidator is a validator for the "status" field. It is called by the builders before save.
+	dolavideotask.StatusValidator = dolavideotaskDescStatus.Validators[0].(func(string) error)
+	// dolavideotaskDescConversationID is the schema descriptor for conversation_id field.
+	dolavideotaskDescConversationID := dolavideotaskFields[11].Descriptor()
+	// dolavideotask.ConversationIDValidator is a validator for the "conversation_id" field. It is called by the builders before save.
+	dolavideotask.ConversationIDValidator = dolavideotaskDescConversationID.Validators[0].(func(string) error)
+	// dolavideotaskDescVid is the schema descriptor for vid field.
+	dolavideotaskDescVid := dolavideotaskFields[13].Descriptor()
+	// dolavideotask.VidValidator is a validator for the "vid" field. It is called by the builders before save.
+	dolavideotask.VidValidator = dolavideotaskDescVid.Validators[0].(func(string) error)
+	// dolavideotaskDescOutputDuration is the schema descriptor for output_duration field.
+	dolavideotaskDescOutputDuration := dolavideotaskFields[14].Descriptor()
+	// dolavideotask.DefaultOutputDuration holds the default value on creation for the output_duration field.
+	dolavideotask.DefaultOutputDuration = dolavideotaskDescOutputDuration.Default.(float64)
+	// dolavideotaskDescWidth is the schema descriptor for width field.
+	dolavideotaskDescWidth := dolavideotaskFields[15].Descriptor()
+	// dolavideotask.DefaultWidth holds the default value on creation for the width field.
+	dolavideotask.DefaultWidth = dolavideotaskDescWidth.Default.(int)
+	// dolavideotaskDescHeight is the schema descriptor for height field.
+	dolavideotaskDescHeight := dolavideotaskFields[16].Descriptor()
+	// dolavideotask.DefaultHeight holds the default value on creation for the height field.
+	dolavideotask.DefaultHeight = dolavideotaskDescHeight.Default.(int)
+	// dolavideotaskDescSize is the schema descriptor for size field.
+	dolavideotaskDescSize := dolavideotaskFields[17].Descriptor()
+	// dolavideotask.DefaultSize holds the default value on creation for the size field.
+	dolavideotask.DefaultSize = dolavideotaskDescSize.Default.(string)
+	// dolavideotask.SizeValidator is a validator for the "size" field. It is called by the builders before save.
+	dolavideotask.SizeValidator = dolavideotaskDescSize.Validators[0].(func(string) error)
+	// dolavideotaskDescRemainingQuota is the schema descriptor for remaining_quota field.
+	dolavideotaskDescRemainingQuota := dolavideotaskFields[18].Descriptor()
+	// dolavideotask.DefaultRemainingQuota holds the default value on creation for the remaining_quota field.
+	dolavideotask.DefaultRemainingQuota = dolavideotaskDescRemainingQuota.Default.(int)
+	// dolavideotaskDescBilled is the schema descriptor for billed field.
+	dolavideotaskDescBilled := dolavideotaskFields[20].Descriptor()
+	// dolavideotask.DefaultBilled holds the default value on creation for the billed field.
+	dolavideotask.DefaultBilled = dolavideotaskDescBilled.Default.(bool)
+	// dolavideotaskDescCreatedAt is the schema descriptor for created_at field.
+	dolavideotaskDescCreatedAt := dolavideotaskFields[23].Descriptor()
+	// dolavideotask.DefaultCreatedAt holds the default value on creation for the created_at field.
+	dolavideotask.DefaultCreatedAt = dolavideotaskDescCreatedAt.Default.(func() time.Time)
+	// dolavideotaskDescUpdatedAt is the schema descriptor for updated_at field.
+	dolavideotaskDescUpdatedAt := dolavideotaskFields[24].Descriptor()
+	// dolavideotask.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	dolavideotask.DefaultUpdatedAt = dolavideotaskDescUpdatedAt.Default.(func() time.Time)
+	// dolavideotask.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	dolavideotask.UpdateDefaultUpdatedAt = dolavideotaskDescUpdatedAt.UpdateDefault.(func() time.Time)
 	errorpassthroughruleMixin := schema.ErrorPassthroughRule{}.Mixin()
 	errorpassthroughruleMixinFields0 := errorpassthroughruleMixin[0].Fields()
 	_ = errorpassthroughruleMixinFields0

@@ -1,0 +1,244 @@
+package service
+
+import (
+	"strings"
+
+	"github.com/Wei-Shaw/sub2api/internal/provider/dola"
+)
+
+// dola 账号凭据键。
+//
+// dola 不是 API Key 平台：鉴权靠浏览器 cookie 里的登录态字段，
+// 且必须与一组「设备指纹」三元/四元组绑定使用（见 06 文档 §4.1 / §4.3）。
+// 任一字段缺失都会退化成访客态，表现为提交成功但永远拿不到产物。
+const (
+	dolaCredentialCookie   = "cookie"
+	dolaCredentialDeviceID = "device_id"
+	dolaCredentialWebID    = "web_id"
+	dolaCredentialTeaUUID  = "tea_uuid"
+	dolaCredentialWebTabID = "web_tab_id"
+	// region 是区域码，默认 HK（dola 是海外站点，走国内出口会被风控）。
+	dolaCredentialRegion   = "region"
+	dolaDefaultRegion      = "HK"
+	dolaCredentialProxyURL = "proxy_url"
+)
+
+// DolaDailyLimitSeedance20 是 dola-seedance-2.0 单账号单日免费生成次数。
+// 来自 06 文档实测：2.0 每日 4 次，2.5 每日 2 次。超额后上游返回额度错误。
+const (
+	DolaDailyLimitSeedance20 = 4
+	DolaDailyLimitSeedance25 = 2
+)
+
+// IsDola 判断账号是否属于 dola 平台。
+func (a *Account) IsDola() bool {
+	return a != nil && a.Platform == PlatformDola
+}
+
+// GetDolaCookie 取出账号的 dola 登录 cookie。
+func (a *Account) GetDolaCookie() string {
+	if !a.IsDola() {
+		return ""
+	}
+
+	return strings.TrimSpace(a.GetCredential(dolaCredentialCookie))
+}
+
+// GetDolaProxyURL 取出账号级代理（dola 需海外出口，多数部署必须配）。
+func (a *Account) GetDolaProxyURL() string {
+	if !a.IsDola() {
+		return ""
+	}
+
+	return strings.TrimSpace(a.GetCredential(dolaCredentialProxyURL))
+}
+
+// DolaDevice 取出账号的设备指纹。
+//
+// 第二个返回值为 false 表示指纹不完整，此时直接判定该账号不可用于生成：
+// 缺失字段会让上游按新设备处理，同一 cookie 反复换设备会直接触发风控。
+func (a *Account) DolaDevice() (dola.Device, bool) {
+	if !a.IsDola() {
+		return dola.Device{}, false
+	}
+
+	region := strings.TrimSpace(a.GetCredential(dolaCredentialRegion))
+	if region == "" {
+		region = dolaDefaultRegion
+	}
+
+	device := dola.Device{
+		DeviceID: strings.TrimSpace(a.GetCredential(dolaCredentialDeviceID)),
+		WebID:    strings.TrimSpace(a.GetCredential(dolaCredentialWebID)),
+		TeaUUID:  strings.TrimSpace(a.GetCredential(dolaCredentialTeaUUID)),
+		WebTabID: strings.TrimSpace(a.GetCredential(dolaCredentialWebTabID)),
+		Region:   region,
+	}
+
+	return device, dola.DeviceComplete(device)
+}
+
+// DolaCookieRisk 探测 cookie 是否处于「登录探针能过但生成必被拒」的风控态。
+//
+// 依据 06 文档 §4.2：passport_auth_status_ss 的第二段为空即代表风控，
+// 这种 cookie 不要浪费一次提交去试错，直接在调度阶段跳过。
+func (a *Account) DolaCookieRisk() dola.DolaCookieRiskState {
+	state, _ := dola.DolaCookieRisk(a.GetDolaCookie())
+
+	return state
+}
+
+// dolaRequiredCookieFields 是出片必需的登录态 cookie 字段（06 文档 §4.1）。
+//
+// 缺任何一个，上游都会退化成访客态：SSE 能返回一段话，但永远不会出现
+// creation 块，表现为「任务永远 in_progress」。所以在调度阶段就要卡掉。
+var dolaRequiredCookieFields = []string{
+	"sessionid",
+	"sid_guard",
+	"sessionid_ss",
+	"passport_auth_status_ss",
+	"uid_tt_ss",
+	"odin_tt",
+}
+
+// dolaCookieFieldsMissing 返回缺失的必填 cookie 字段名，供后台展示。
+func dolaCookieFieldsMissing(cookie string) []string {
+	lower := strings.ToLower(cookie)
+	missing := make([]string, 0, len(dolaRequiredCookieFields))
+	for _, field := range dolaRequiredCookieFields {
+		if !strings.Contains(lower, field+"=") {
+			missing = append(missing, field)
+		}
+	}
+
+	return missing
+}
+
+// DolaCookieReady 判断 cookie 能否真正出片。
+//
+// 两个维度缺一不可：
+//  1. §4.1 的登录态字段齐全（否则退化为游客）
+//  2. §4.2 不处于风控态（否则登录探针会过但生成必被拒）
+//
+// oauth_token / oauth_token_v2 不在硬性列表里：实测部分会话不带也能出片，
+// 强制要求会误杀可用的 cookie。
+func (a *Account) DolaCookieReady() bool {
+	if !a.IsDola() {
+		return false
+	}
+
+	cookie := a.GetDolaCookie()
+	if !dola.IsDolaCookie(cookie) {
+		return false
+	}
+
+	if len(dolaCookieFieldsMissing(cookie)) > 0 {
+		return false
+	}
+
+	// 风控态 cookie 直接判死：它在探测阶段完全正常，只有真正提交才会暴露问题。
+	if a.DolaCookieRisk() == dola.DolaRiskControlled {
+		return false
+	}
+
+	return true
+}
+
+// DolaModel 是 dola 平台对外暴露的一条模型。
+type DolaModel struct {
+	/** 对外模型名，客户端 /v1/videos 传的就是它 */
+	Model string `json:"model"`
+	/** 上游键，提交时使用 */
+	UpstreamModel string `json:"upstream_model"`
+	/** 展示名 */
+	DisplayName string `json:"display_name"`
+	/** 支持的画幅 */
+	Ratios []string `json:"ratios"`
+	/** 单次最长时长（秒） */
+	MaxDurationSeconds int `json:"max_duration_seconds"`
+	/** 单账号单日免费次数 */
+	DailyLimit int `json:"daily_limit"`
+}
+
+// dolaModelCatalog 是 dola 平台支持的全部模型。
+//
+// duration 上限 30s 与 ratio 集合来自 06 文档 §2.1 / §6 实测。
+// 档位（可选时长、分辨率、参考图模式）不在此处硬编码，
+// 由 model_tiers 配置下发，后台可改。
+var dolaModelCatalog = []DolaModel{
+	{
+		Model:             "dola-seedance-2.0",
+		UpstreamModel:     dola.ModelSeedance,
+		DisplayName:       "Dola Seedance 2.0",
+		Ratios:            []string{"16:9", "9:16", "1:1"},
+		MaxDurationSeconds: 30,
+		DailyLimit:        DolaDailyLimitSeedance20,
+	},
+	{
+		Model:             "dola-seedance-2.5",
+		UpstreamModel:     dola.ModelSeedance25,
+		DisplayName:       "Dola Seedance 2.5",
+		Ratios:            []string{"16:9", "9:16", "1:1"},
+		MaxDurationSeconds: 30,
+		DailyLimit:        DolaDailyLimitSeedance25,
+	},
+}
+
+// DolaModels 返回 dola 平台模型列表（副本，防止调用方改到全局目录）。
+func DolaModels() []DolaModel {
+	out := make([]DolaModel, 0, len(dolaModelCatalog))
+	for _, m := range dolaModelCatalog {
+		ratios := make([]string, len(m.Ratios))
+		copy(ratios, m.Ratios)
+		m.Ratios = ratios
+		out = append(out, m)
+	}
+
+	return out
+}
+
+// isDolaSupportedModel 判断是否在 dola 目录内（大小写不敏感）。
+func isDolaSupportedModel(model string) bool {
+	_, ok := resolveDolaPublicModel(model)
+
+	return ok
+}
+
+// resolveDolaPublicModel 把对外模型名解析成目录项。
+// 找不到时返回零值 + false，调用方必须原样回传模型名，不能静默兜底到别的模型。
+func resolveDolaPublicModel(model string) (DolaModel, bool) {
+	name := strings.ToLower(strings.TrimSpace(model))
+	for _, m := range dolaModelCatalog {
+		if m.Model == name {
+			return m, true
+		}
+	}
+
+	return DolaModel{}, false
+}
+
+// resolveDolaUpstreamModel 把对外模型名解析成上游键。
+// 兼容客户端直接传上游键（seedance_v2.0）的情况。
+func resolveDolaUpstreamModel(model string) (string, bool) {
+	if m, ok := resolveDolaPublicModel(model); ok {
+		return m.UpstreamModel, true
+	}
+
+	name := strings.ToLower(strings.TrimSpace(model))
+	for _, m := range dolaModelCatalog {
+		if m.UpstreamModel == name {
+			return m.UpstreamModel, true
+		}
+	}
+
+	return "", false
+}
+
+// dolaModelMaxDuration 返回模型时长上限，模型未知时用 dola 侧的最大值兜底。
+func dolaModelMaxDuration(model string) int {
+	if m, ok := resolveDolaPublicModel(model); ok {
+		return m.MaxDurationSeconds
+	}
+
+	return 30
+}

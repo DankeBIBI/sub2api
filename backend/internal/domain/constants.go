@@ -28,6 +28,10 @@ const (
 	PlatformZhipu     = "zhipu"    // 智谱 GLM (bigmodel)
 	PlatformDeepseek  = "deepseek" // DeepSeek
 	PlatformComposite = "composite"
+	// PlatformDola 是 Dola(dola.com,字节海外版豆包)视频平台。
+	// 与其它平台不同：它不是 OpenAI 兼容协议，靠 cookie + a_bogus 签名直发，
+	// 且只有视频能力（无 chat / images），异步任务状态由本地 dola_video_tasks 表承载。
+	PlatformDola = "dola"
 )
 
 // Account mode constants 区分国产供应商的「按量付费（余额）」与「Coding Plan」两种接入方式。

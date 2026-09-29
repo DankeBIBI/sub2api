@@ -27,6 +27,7 @@ import (
 	"github.com/Wei-Shaw/sub2api/ent/channelmonitorhistory"
 	"github.com/Wei-Shaw/sub2api/ent/channelmonitorrequesttemplate"
 	"github.com/Wei-Shaw/sub2api/ent/compositemodelroute"
+	"github.com/Wei-Shaw/sub2api/ent/dolavideotask"
 	"github.com/Wei-Shaw/sub2api/ent/errorpassthroughrule"
 	"github.com/Wei-Shaw/sub2api/ent/group"
 	"github.com/Wei-Shaw/sub2api/ent/idempotencyrecord"
@@ -79,6 +80,7 @@ const (
 	TypeChannelMonitorHistory         = "ChannelMonitorHistory"
 	TypeChannelMonitorRequestTemplate = "ChannelMonitorRequestTemplate"
 	TypeCompositeModelRoute           = "CompositeModelRoute"
+	TypeDolaVideoTask                 = "DolaVideoTask"
 	TypeErrorPassthroughRule          = "ErrorPassthroughRule"
 	TypeGroup                         = "Group"
 	TypeIdempotencyRecord             = "IdempotencyRecord"
@@ -20753,6 +20755,2158 @@ func (m *CompositeModelRouteMutation) ResetEdge(name string) error {
 		return nil
 	}
 	return fmt.Errorf("unknown CompositeModelRoute edge %s", name)
+}
+
+// DolaVideoTaskMutation represents an operation that mutates the DolaVideoTask nodes in the graph.
+type DolaVideoTaskMutation struct {
+	config
+	op                  Op
+	typ                 string
+	id                  *int64
+	task_id             *string
+	user_id             *int64
+	adduser_id          *int64
+	api_key_id          *int64
+	addapi_key_id       *int64
+	account_id          *int64
+	addaccount_id       *int64
+	group_id            *int64
+	addgroup_id         *int64
+	model               *string
+	upstream_model      *string
+	prompt              *string
+	ratio               *string
+	duration_seconds    *int
+	addduration_seconds *int
+	status              *string
+	conversation_id     *string
+	video_url           *string
+	vid                 *string
+	output_duration     *float64
+	addoutput_duration  *float64
+	width               *int
+	addwidth            *int
+	height              *int
+	addheight           *int
+	size                *string
+	remaining_quota     *int
+	addremaining_quota  *int
+	last_error_message  *string
+	billed              *bool
+	billed_at           *time.Time
+	user_deleted_at     *time.Time
+	created_at          *time.Time
+	updated_at          *time.Time
+	completed_at        *time.Time
+	clearedFields       map[string]struct{}
+	done                bool
+	oldValue            func(context.Context) (*DolaVideoTask, error)
+	predicates          []predicate.DolaVideoTask
+}
+
+var _ ent.Mutation = (*DolaVideoTaskMutation)(nil)
+
+// dolavideotaskOption allows management of the mutation configuration using functional options.
+type dolavideotaskOption func(*DolaVideoTaskMutation)
+
+// newDolaVideoTaskMutation creates new mutation for the DolaVideoTask entity.
+func newDolaVideoTaskMutation(c config, op Op, opts ...dolavideotaskOption) *DolaVideoTaskMutation {
+	m := &DolaVideoTaskMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeDolaVideoTask,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withDolaVideoTaskID sets the ID field of the mutation.
+func withDolaVideoTaskID(id int64) dolavideotaskOption {
+	return func(m *DolaVideoTaskMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *DolaVideoTask
+		)
+		m.oldValue = func(ctx context.Context) (*DolaVideoTask, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().DolaVideoTask.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withDolaVideoTask sets the old DolaVideoTask of the mutation.
+func withDolaVideoTask(node *DolaVideoTask) dolavideotaskOption {
+	return func(m *DolaVideoTaskMutation) {
+		m.oldValue = func(context.Context) (*DolaVideoTask, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m DolaVideoTaskMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m DolaVideoTaskMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *DolaVideoTaskMutation) ID() (id int64, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *DolaVideoTaskMutation) IDs(ctx context.Context) ([]int64, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []int64{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().DolaVideoTask.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetTaskID sets the "task_id" field.
+func (m *DolaVideoTaskMutation) SetTaskID(s string) {
+	m.task_id = &s
+}
+
+// TaskID returns the value of the "task_id" field in the mutation.
+func (m *DolaVideoTaskMutation) TaskID() (r string, exists bool) {
+	v := m.task_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldTaskID returns the old "task_id" field's value of the DolaVideoTask entity.
+// If the DolaVideoTask object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DolaVideoTaskMutation) OldTaskID(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldTaskID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldTaskID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldTaskID: %w", err)
+	}
+	return oldValue.TaskID, nil
+}
+
+// ResetTaskID resets all changes to the "task_id" field.
+func (m *DolaVideoTaskMutation) ResetTaskID() {
+	m.task_id = nil
+}
+
+// SetUserID sets the "user_id" field.
+func (m *DolaVideoTaskMutation) SetUserID(i int64) {
+	m.user_id = &i
+	m.adduser_id = nil
+}
+
+// UserID returns the value of the "user_id" field in the mutation.
+func (m *DolaVideoTaskMutation) UserID() (r int64, exists bool) {
+	v := m.user_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUserID returns the old "user_id" field's value of the DolaVideoTask entity.
+// If the DolaVideoTask object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DolaVideoTaskMutation) OldUserID(ctx context.Context) (v int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUserID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUserID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUserID: %w", err)
+	}
+	return oldValue.UserID, nil
+}
+
+// AddUserID adds i to the "user_id" field.
+func (m *DolaVideoTaskMutation) AddUserID(i int64) {
+	if m.adduser_id != nil {
+		*m.adduser_id += i
+	} else {
+		m.adduser_id = &i
+	}
+}
+
+// AddedUserID returns the value that was added to the "user_id" field in this mutation.
+func (m *DolaVideoTaskMutation) AddedUserID() (r int64, exists bool) {
+	v := m.adduser_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetUserID resets all changes to the "user_id" field.
+func (m *DolaVideoTaskMutation) ResetUserID() {
+	m.user_id = nil
+	m.adduser_id = nil
+}
+
+// SetAPIKeyID sets the "api_key_id" field.
+func (m *DolaVideoTaskMutation) SetAPIKeyID(i int64) {
+	m.api_key_id = &i
+	m.addapi_key_id = nil
+}
+
+// APIKeyID returns the value of the "api_key_id" field in the mutation.
+func (m *DolaVideoTaskMutation) APIKeyID() (r int64, exists bool) {
+	v := m.api_key_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAPIKeyID returns the old "api_key_id" field's value of the DolaVideoTask entity.
+// If the DolaVideoTask object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DolaVideoTaskMutation) OldAPIKeyID(ctx context.Context) (v *int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAPIKeyID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAPIKeyID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAPIKeyID: %w", err)
+	}
+	return oldValue.APIKeyID, nil
+}
+
+// AddAPIKeyID adds i to the "api_key_id" field.
+func (m *DolaVideoTaskMutation) AddAPIKeyID(i int64) {
+	if m.addapi_key_id != nil {
+		*m.addapi_key_id += i
+	} else {
+		m.addapi_key_id = &i
+	}
+}
+
+// AddedAPIKeyID returns the value that was added to the "api_key_id" field in this mutation.
+func (m *DolaVideoTaskMutation) AddedAPIKeyID() (r int64, exists bool) {
+	v := m.addapi_key_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearAPIKeyID clears the value of the "api_key_id" field.
+func (m *DolaVideoTaskMutation) ClearAPIKeyID() {
+	m.api_key_id = nil
+	m.addapi_key_id = nil
+	m.clearedFields[dolavideotask.FieldAPIKeyID] = struct{}{}
+}
+
+// APIKeyIDCleared returns if the "api_key_id" field was cleared in this mutation.
+func (m *DolaVideoTaskMutation) APIKeyIDCleared() bool {
+	_, ok := m.clearedFields[dolavideotask.FieldAPIKeyID]
+	return ok
+}
+
+// ResetAPIKeyID resets all changes to the "api_key_id" field.
+func (m *DolaVideoTaskMutation) ResetAPIKeyID() {
+	m.api_key_id = nil
+	m.addapi_key_id = nil
+	delete(m.clearedFields, dolavideotask.FieldAPIKeyID)
+}
+
+// SetAccountID sets the "account_id" field.
+func (m *DolaVideoTaskMutation) SetAccountID(i int64) {
+	m.account_id = &i
+	m.addaccount_id = nil
+}
+
+// AccountID returns the value of the "account_id" field in the mutation.
+func (m *DolaVideoTaskMutation) AccountID() (r int64, exists bool) {
+	v := m.account_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAccountID returns the old "account_id" field's value of the DolaVideoTask entity.
+// If the DolaVideoTask object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DolaVideoTaskMutation) OldAccountID(ctx context.Context) (v int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAccountID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAccountID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAccountID: %w", err)
+	}
+	return oldValue.AccountID, nil
+}
+
+// AddAccountID adds i to the "account_id" field.
+func (m *DolaVideoTaskMutation) AddAccountID(i int64) {
+	if m.addaccount_id != nil {
+		*m.addaccount_id += i
+	} else {
+		m.addaccount_id = &i
+	}
+}
+
+// AddedAccountID returns the value that was added to the "account_id" field in this mutation.
+func (m *DolaVideoTaskMutation) AddedAccountID() (r int64, exists bool) {
+	v := m.addaccount_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetAccountID resets all changes to the "account_id" field.
+func (m *DolaVideoTaskMutation) ResetAccountID() {
+	m.account_id = nil
+	m.addaccount_id = nil
+}
+
+// SetGroupID sets the "group_id" field.
+func (m *DolaVideoTaskMutation) SetGroupID(i int64) {
+	m.group_id = &i
+	m.addgroup_id = nil
+}
+
+// GroupID returns the value of the "group_id" field in the mutation.
+func (m *DolaVideoTaskMutation) GroupID() (r int64, exists bool) {
+	v := m.group_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldGroupID returns the old "group_id" field's value of the DolaVideoTask entity.
+// If the DolaVideoTask object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DolaVideoTaskMutation) OldGroupID(ctx context.Context) (v *int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldGroupID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldGroupID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldGroupID: %w", err)
+	}
+	return oldValue.GroupID, nil
+}
+
+// AddGroupID adds i to the "group_id" field.
+func (m *DolaVideoTaskMutation) AddGroupID(i int64) {
+	if m.addgroup_id != nil {
+		*m.addgroup_id += i
+	} else {
+		m.addgroup_id = &i
+	}
+}
+
+// AddedGroupID returns the value that was added to the "group_id" field in this mutation.
+func (m *DolaVideoTaskMutation) AddedGroupID() (r int64, exists bool) {
+	v := m.addgroup_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearGroupID clears the value of the "group_id" field.
+func (m *DolaVideoTaskMutation) ClearGroupID() {
+	m.group_id = nil
+	m.addgroup_id = nil
+	m.clearedFields[dolavideotask.FieldGroupID] = struct{}{}
+}
+
+// GroupIDCleared returns if the "group_id" field was cleared in this mutation.
+func (m *DolaVideoTaskMutation) GroupIDCleared() bool {
+	_, ok := m.clearedFields[dolavideotask.FieldGroupID]
+	return ok
+}
+
+// ResetGroupID resets all changes to the "group_id" field.
+func (m *DolaVideoTaskMutation) ResetGroupID() {
+	m.group_id = nil
+	m.addgroup_id = nil
+	delete(m.clearedFields, dolavideotask.FieldGroupID)
+}
+
+// SetModel sets the "model" field.
+func (m *DolaVideoTaskMutation) SetModel(s string) {
+	m.model = &s
+}
+
+// Model returns the value of the "model" field in the mutation.
+func (m *DolaVideoTaskMutation) Model() (r string, exists bool) {
+	v := m.model
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldModel returns the old "model" field's value of the DolaVideoTask entity.
+// If the DolaVideoTask object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DolaVideoTaskMutation) OldModel(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldModel is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldModel requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldModel: %w", err)
+	}
+	return oldValue.Model, nil
+}
+
+// ResetModel resets all changes to the "model" field.
+func (m *DolaVideoTaskMutation) ResetModel() {
+	m.model = nil
+}
+
+// SetUpstreamModel sets the "upstream_model" field.
+func (m *DolaVideoTaskMutation) SetUpstreamModel(s string) {
+	m.upstream_model = &s
+}
+
+// UpstreamModel returns the value of the "upstream_model" field in the mutation.
+func (m *DolaVideoTaskMutation) UpstreamModel() (r string, exists bool) {
+	v := m.upstream_model
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpstreamModel returns the old "upstream_model" field's value of the DolaVideoTask entity.
+// If the DolaVideoTask object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DolaVideoTaskMutation) OldUpstreamModel(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpstreamModel is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpstreamModel requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpstreamModel: %w", err)
+	}
+	return oldValue.UpstreamModel, nil
+}
+
+// ResetUpstreamModel resets all changes to the "upstream_model" field.
+func (m *DolaVideoTaskMutation) ResetUpstreamModel() {
+	m.upstream_model = nil
+}
+
+// SetPrompt sets the "prompt" field.
+func (m *DolaVideoTaskMutation) SetPrompt(s string) {
+	m.prompt = &s
+}
+
+// Prompt returns the value of the "prompt" field in the mutation.
+func (m *DolaVideoTaskMutation) Prompt() (r string, exists bool) {
+	v := m.prompt
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldPrompt returns the old "prompt" field's value of the DolaVideoTask entity.
+// If the DolaVideoTask object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DolaVideoTaskMutation) OldPrompt(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldPrompt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldPrompt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldPrompt: %w", err)
+	}
+	return oldValue.Prompt, nil
+}
+
+// ResetPrompt resets all changes to the "prompt" field.
+func (m *DolaVideoTaskMutation) ResetPrompt() {
+	m.prompt = nil
+}
+
+// SetRatio sets the "ratio" field.
+func (m *DolaVideoTaskMutation) SetRatio(s string) {
+	m.ratio = &s
+}
+
+// Ratio returns the value of the "ratio" field in the mutation.
+func (m *DolaVideoTaskMutation) Ratio() (r string, exists bool) {
+	v := m.ratio
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRatio returns the old "ratio" field's value of the DolaVideoTask entity.
+// If the DolaVideoTask object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DolaVideoTaskMutation) OldRatio(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRatio is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRatio requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRatio: %w", err)
+	}
+	return oldValue.Ratio, nil
+}
+
+// ResetRatio resets all changes to the "ratio" field.
+func (m *DolaVideoTaskMutation) ResetRatio() {
+	m.ratio = nil
+}
+
+// SetDurationSeconds sets the "duration_seconds" field.
+func (m *DolaVideoTaskMutation) SetDurationSeconds(i int) {
+	m.duration_seconds = &i
+	m.addduration_seconds = nil
+}
+
+// DurationSeconds returns the value of the "duration_seconds" field in the mutation.
+func (m *DolaVideoTaskMutation) DurationSeconds() (r int, exists bool) {
+	v := m.duration_seconds
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDurationSeconds returns the old "duration_seconds" field's value of the DolaVideoTask entity.
+// If the DolaVideoTask object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DolaVideoTaskMutation) OldDurationSeconds(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDurationSeconds is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDurationSeconds requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDurationSeconds: %w", err)
+	}
+	return oldValue.DurationSeconds, nil
+}
+
+// AddDurationSeconds adds i to the "duration_seconds" field.
+func (m *DolaVideoTaskMutation) AddDurationSeconds(i int) {
+	if m.addduration_seconds != nil {
+		*m.addduration_seconds += i
+	} else {
+		m.addduration_seconds = &i
+	}
+}
+
+// AddedDurationSeconds returns the value that was added to the "duration_seconds" field in this mutation.
+func (m *DolaVideoTaskMutation) AddedDurationSeconds() (r int, exists bool) {
+	v := m.addduration_seconds
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetDurationSeconds resets all changes to the "duration_seconds" field.
+func (m *DolaVideoTaskMutation) ResetDurationSeconds() {
+	m.duration_seconds = nil
+	m.addduration_seconds = nil
+}
+
+// SetStatus sets the "status" field.
+func (m *DolaVideoTaskMutation) SetStatus(s string) {
+	m.status = &s
+}
+
+// Status returns the value of the "status" field in the mutation.
+func (m *DolaVideoTaskMutation) Status() (r string, exists bool) {
+	v := m.status
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldStatus returns the old "status" field's value of the DolaVideoTask entity.
+// If the DolaVideoTask object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DolaVideoTaskMutation) OldStatus(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldStatus is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldStatus requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldStatus: %w", err)
+	}
+	return oldValue.Status, nil
+}
+
+// ResetStatus resets all changes to the "status" field.
+func (m *DolaVideoTaskMutation) ResetStatus() {
+	m.status = nil
+}
+
+// SetConversationID sets the "conversation_id" field.
+func (m *DolaVideoTaskMutation) SetConversationID(s string) {
+	m.conversation_id = &s
+}
+
+// ConversationID returns the value of the "conversation_id" field in the mutation.
+func (m *DolaVideoTaskMutation) ConversationID() (r string, exists bool) {
+	v := m.conversation_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldConversationID returns the old "conversation_id" field's value of the DolaVideoTask entity.
+// If the DolaVideoTask object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DolaVideoTaskMutation) OldConversationID(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldConversationID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldConversationID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldConversationID: %w", err)
+	}
+	return oldValue.ConversationID, nil
+}
+
+// ClearConversationID clears the value of the "conversation_id" field.
+func (m *DolaVideoTaskMutation) ClearConversationID() {
+	m.conversation_id = nil
+	m.clearedFields[dolavideotask.FieldConversationID] = struct{}{}
+}
+
+// ConversationIDCleared returns if the "conversation_id" field was cleared in this mutation.
+func (m *DolaVideoTaskMutation) ConversationIDCleared() bool {
+	_, ok := m.clearedFields[dolavideotask.FieldConversationID]
+	return ok
+}
+
+// ResetConversationID resets all changes to the "conversation_id" field.
+func (m *DolaVideoTaskMutation) ResetConversationID() {
+	m.conversation_id = nil
+	delete(m.clearedFields, dolavideotask.FieldConversationID)
+}
+
+// SetVideoURL sets the "video_url" field.
+func (m *DolaVideoTaskMutation) SetVideoURL(s string) {
+	m.video_url = &s
+}
+
+// VideoURL returns the value of the "video_url" field in the mutation.
+func (m *DolaVideoTaskMutation) VideoURL() (r string, exists bool) {
+	v := m.video_url
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldVideoURL returns the old "video_url" field's value of the DolaVideoTask entity.
+// If the DolaVideoTask object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DolaVideoTaskMutation) OldVideoURL(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldVideoURL is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldVideoURL requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldVideoURL: %w", err)
+	}
+	return oldValue.VideoURL, nil
+}
+
+// ClearVideoURL clears the value of the "video_url" field.
+func (m *DolaVideoTaskMutation) ClearVideoURL() {
+	m.video_url = nil
+	m.clearedFields[dolavideotask.FieldVideoURL] = struct{}{}
+}
+
+// VideoURLCleared returns if the "video_url" field was cleared in this mutation.
+func (m *DolaVideoTaskMutation) VideoURLCleared() bool {
+	_, ok := m.clearedFields[dolavideotask.FieldVideoURL]
+	return ok
+}
+
+// ResetVideoURL resets all changes to the "video_url" field.
+func (m *DolaVideoTaskMutation) ResetVideoURL() {
+	m.video_url = nil
+	delete(m.clearedFields, dolavideotask.FieldVideoURL)
+}
+
+// SetVid sets the "vid" field.
+func (m *DolaVideoTaskMutation) SetVid(s string) {
+	m.vid = &s
+}
+
+// Vid returns the value of the "vid" field in the mutation.
+func (m *DolaVideoTaskMutation) Vid() (r string, exists bool) {
+	v := m.vid
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldVid returns the old "vid" field's value of the DolaVideoTask entity.
+// If the DolaVideoTask object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DolaVideoTaskMutation) OldVid(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldVid is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldVid requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldVid: %w", err)
+	}
+	return oldValue.Vid, nil
+}
+
+// ClearVid clears the value of the "vid" field.
+func (m *DolaVideoTaskMutation) ClearVid() {
+	m.vid = nil
+	m.clearedFields[dolavideotask.FieldVid] = struct{}{}
+}
+
+// VidCleared returns if the "vid" field was cleared in this mutation.
+func (m *DolaVideoTaskMutation) VidCleared() bool {
+	_, ok := m.clearedFields[dolavideotask.FieldVid]
+	return ok
+}
+
+// ResetVid resets all changes to the "vid" field.
+func (m *DolaVideoTaskMutation) ResetVid() {
+	m.vid = nil
+	delete(m.clearedFields, dolavideotask.FieldVid)
+}
+
+// SetOutputDuration sets the "output_duration" field.
+func (m *DolaVideoTaskMutation) SetOutputDuration(f float64) {
+	m.output_duration = &f
+	m.addoutput_duration = nil
+}
+
+// OutputDuration returns the value of the "output_duration" field in the mutation.
+func (m *DolaVideoTaskMutation) OutputDuration() (r float64, exists bool) {
+	v := m.output_duration
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldOutputDuration returns the old "output_duration" field's value of the DolaVideoTask entity.
+// If the DolaVideoTask object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DolaVideoTaskMutation) OldOutputDuration(ctx context.Context) (v float64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldOutputDuration is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldOutputDuration requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldOutputDuration: %w", err)
+	}
+	return oldValue.OutputDuration, nil
+}
+
+// AddOutputDuration adds f to the "output_duration" field.
+func (m *DolaVideoTaskMutation) AddOutputDuration(f float64) {
+	if m.addoutput_duration != nil {
+		*m.addoutput_duration += f
+	} else {
+		m.addoutput_duration = &f
+	}
+}
+
+// AddedOutputDuration returns the value that was added to the "output_duration" field in this mutation.
+func (m *DolaVideoTaskMutation) AddedOutputDuration() (r float64, exists bool) {
+	v := m.addoutput_duration
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetOutputDuration resets all changes to the "output_duration" field.
+func (m *DolaVideoTaskMutation) ResetOutputDuration() {
+	m.output_duration = nil
+	m.addoutput_duration = nil
+}
+
+// SetWidth sets the "width" field.
+func (m *DolaVideoTaskMutation) SetWidth(i int) {
+	m.width = &i
+	m.addwidth = nil
+}
+
+// Width returns the value of the "width" field in the mutation.
+func (m *DolaVideoTaskMutation) Width() (r int, exists bool) {
+	v := m.width
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldWidth returns the old "width" field's value of the DolaVideoTask entity.
+// If the DolaVideoTask object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DolaVideoTaskMutation) OldWidth(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldWidth is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldWidth requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldWidth: %w", err)
+	}
+	return oldValue.Width, nil
+}
+
+// AddWidth adds i to the "width" field.
+func (m *DolaVideoTaskMutation) AddWidth(i int) {
+	if m.addwidth != nil {
+		*m.addwidth += i
+	} else {
+		m.addwidth = &i
+	}
+}
+
+// AddedWidth returns the value that was added to the "width" field in this mutation.
+func (m *DolaVideoTaskMutation) AddedWidth() (r int, exists bool) {
+	v := m.addwidth
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetWidth resets all changes to the "width" field.
+func (m *DolaVideoTaskMutation) ResetWidth() {
+	m.width = nil
+	m.addwidth = nil
+}
+
+// SetHeight sets the "height" field.
+func (m *DolaVideoTaskMutation) SetHeight(i int) {
+	m.height = &i
+	m.addheight = nil
+}
+
+// Height returns the value of the "height" field in the mutation.
+func (m *DolaVideoTaskMutation) Height() (r int, exists bool) {
+	v := m.height
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldHeight returns the old "height" field's value of the DolaVideoTask entity.
+// If the DolaVideoTask object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DolaVideoTaskMutation) OldHeight(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldHeight is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldHeight requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldHeight: %w", err)
+	}
+	return oldValue.Height, nil
+}
+
+// AddHeight adds i to the "height" field.
+func (m *DolaVideoTaskMutation) AddHeight(i int) {
+	if m.addheight != nil {
+		*m.addheight += i
+	} else {
+		m.addheight = &i
+	}
+}
+
+// AddedHeight returns the value that was added to the "height" field in this mutation.
+func (m *DolaVideoTaskMutation) AddedHeight() (r int, exists bool) {
+	v := m.addheight
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetHeight resets all changes to the "height" field.
+func (m *DolaVideoTaskMutation) ResetHeight() {
+	m.height = nil
+	m.addheight = nil
+}
+
+// SetSize sets the "size" field.
+func (m *DolaVideoTaskMutation) SetSize(s string) {
+	m.size = &s
+}
+
+// Size returns the value of the "size" field in the mutation.
+func (m *DolaVideoTaskMutation) Size() (r string, exists bool) {
+	v := m.size
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSize returns the old "size" field's value of the DolaVideoTask entity.
+// If the DolaVideoTask object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DolaVideoTaskMutation) OldSize(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSize is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSize requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSize: %w", err)
+	}
+	return oldValue.Size, nil
+}
+
+// ResetSize resets all changes to the "size" field.
+func (m *DolaVideoTaskMutation) ResetSize() {
+	m.size = nil
+}
+
+// SetRemainingQuota sets the "remaining_quota" field.
+func (m *DolaVideoTaskMutation) SetRemainingQuota(i int) {
+	m.remaining_quota = &i
+	m.addremaining_quota = nil
+}
+
+// RemainingQuota returns the value of the "remaining_quota" field in the mutation.
+func (m *DolaVideoTaskMutation) RemainingQuota() (r int, exists bool) {
+	v := m.remaining_quota
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRemainingQuota returns the old "remaining_quota" field's value of the DolaVideoTask entity.
+// If the DolaVideoTask object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DolaVideoTaskMutation) OldRemainingQuota(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRemainingQuota is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRemainingQuota requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRemainingQuota: %w", err)
+	}
+	return oldValue.RemainingQuota, nil
+}
+
+// AddRemainingQuota adds i to the "remaining_quota" field.
+func (m *DolaVideoTaskMutation) AddRemainingQuota(i int) {
+	if m.addremaining_quota != nil {
+		*m.addremaining_quota += i
+	} else {
+		m.addremaining_quota = &i
+	}
+}
+
+// AddedRemainingQuota returns the value that was added to the "remaining_quota" field in this mutation.
+func (m *DolaVideoTaskMutation) AddedRemainingQuota() (r int, exists bool) {
+	v := m.addremaining_quota
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetRemainingQuota resets all changes to the "remaining_quota" field.
+func (m *DolaVideoTaskMutation) ResetRemainingQuota() {
+	m.remaining_quota = nil
+	m.addremaining_quota = nil
+}
+
+// SetLastErrorMessage sets the "last_error_message" field.
+func (m *DolaVideoTaskMutation) SetLastErrorMessage(s string) {
+	m.last_error_message = &s
+}
+
+// LastErrorMessage returns the value of the "last_error_message" field in the mutation.
+func (m *DolaVideoTaskMutation) LastErrorMessage() (r string, exists bool) {
+	v := m.last_error_message
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldLastErrorMessage returns the old "last_error_message" field's value of the DolaVideoTask entity.
+// If the DolaVideoTask object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DolaVideoTaskMutation) OldLastErrorMessage(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldLastErrorMessage is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldLastErrorMessage requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldLastErrorMessage: %w", err)
+	}
+	return oldValue.LastErrorMessage, nil
+}
+
+// ClearLastErrorMessage clears the value of the "last_error_message" field.
+func (m *DolaVideoTaskMutation) ClearLastErrorMessage() {
+	m.last_error_message = nil
+	m.clearedFields[dolavideotask.FieldLastErrorMessage] = struct{}{}
+}
+
+// LastErrorMessageCleared returns if the "last_error_message" field was cleared in this mutation.
+func (m *DolaVideoTaskMutation) LastErrorMessageCleared() bool {
+	_, ok := m.clearedFields[dolavideotask.FieldLastErrorMessage]
+	return ok
+}
+
+// ResetLastErrorMessage resets all changes to the "last_error_message" field.
+func (m *DolaVideoTaskMutation) ResetLastErrorMessage() {
+	m.last_error_message = nil
+	delete(m.clearedFields, dolavideotask.FieldLastErrorMessage)
+}
+
+// SetBilled sets the "billed" field.
+func (m *DolaVideoTaskMutation) SetBilled(b bool) {
+	m.billed = &b
+}
+
+// Billed returns the value of the "billed" field in the mutation.
+func (m *DolaVideoTaskMutation) Billed() (r bool, exists bool) {
+	v := m.billed
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldBilled returns the old "billed" field's value of the DolaVideoTask entity.
+// If the DolaVideoTask object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DolaVideoTaskMutation) OldBilled(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldBilled is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldBilled requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldBilled: %w", err)
+	}
+	return oldValue.Billed, nil
+}
+
+// ResetBilled resets all changes to the "billed" field.
+func (m *DolaVideoTaskMutation) ResetBilled() {
+	m.billed = nil
+}
+
+// SetBilledAt sets the "billed_at" field.
+func (m *DolaVideoTaskMutation) SetBilledAt(t time.Time) {
+	m.billed_at = &t
+}
+
+// BilledAt returns the value of the "billed_at" field in the mutation.
+func (m *DolaVideoTaskMutation) BilledAt() (r time.Time, exists bool) {
+	v := m.billed_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldBilledAt returns the old "billed_at" field's value of the DolaVideoTask entity.
+// If the DolaVideoTask object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DolaVideoTaskMutation) OldBilledAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldBilledAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldBilledAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldBilledAt: %w", err)
+	}
+	return oldValue.BilledAt, nil
+}
+
+// ClearBilledAt clears the value of the "billed_at" field.
+func (m *DolaVideoTaskMutation) ClearBilledAt() {
+	m.billed_at = nil
+	m.clearedFields[dolavideotask.FieldBilledAt] = struct{}{}
+}
+
+// BilledAtCleared returns if the "billed_at" field was cleared in this mutation.
+func (m *DolaVideoTaskMutation) BilledAtCleared() bool {
+	_, ok := m.clearedFields[dolavideotask.FieldBilledAt]
+	return ok
+}
+
+// ResetBilledAt resets all changes to the "billed_at" field.
+func (m *DolaVideoTaskMutation) ResetBilledAt() {
+	m.billed_at = nil
+	delete(m.clearedFields, dolavideotask.FieldBilledAt)
+}
+
+// SetUserDeletedAt sets the "user_deleted_at" field.
+func (m *DolaVideoTaskMutation) SetUserDeletedAt(t time.Time) {
+	m.user_deleted_at = &t
+}
+
+// UserDeletedAt returns the value of the "user_deleted_at" field in the mutation.
+func (m *DolaVideoTaskMutation) UserDeletedAt() (r time.Time, exists bool) {
+	v := m.user_deleted_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUserDeletedAt returns the old "user_deleted_at" field's value of the DolaVideoTask entity.
+// If the DolaVideoTask object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DolaVideoTaskMutation) OldUserDeletedAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUserDeletedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUserDeletedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUserDeletedAt: %w", err)
+	}
+	return oldValue.UserDeletedAt, nil
+}
+
+// ClearUserDeletedAt clears the value of the "user_deleted_at" field.
+func (m *DolaVideoTaskMutation) ClearUserDeletedAt() {
+	m.user_deleted_at = nil
+	m.clearedFields[dolavideotask.FieldUserDeletedAt] = struct{}{}
+}
+
+// UserDeletedAtCleared returns if the "user_deleted_at" field was cleared in this mutation.
+func (m *DolaVideoTaskMutation) UserDeletedAtCleared() bool {
+	_, ok := m.clearedFields[dolavideotask.FieldUserDeletedAt]
+	return ok
+}
+
+// ResetUserDeletedAt resets all changes to the "user_deleted_at" field.
+func (m *DolaVideoTaskMutation) ResetUserDeletedAt() {
+	m.user_deleted_at = nil
+	delete(m.clearedFields, dolavideotask.FieldUserDeletedAt)
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *DolaVideoTaskMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *DolaVideoTaskMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the DolaVideoTask entity.
+// If the DolaVideoTask object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DolaVideoTaskMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *DolaVideoTaskMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (m *DolaVideoTaskMutation) SetUpdatedAt(t time.Time) {
+	m.updated_at = &t
+}
+
+// UpdatedAt returns the value of the "updated_at" field in the mutation.
+func (m *DolaVideoTaskMutation) UpdatedAt() (r time.Time, exists bool) {
+	v := m.updated_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedAt returns the old "updated_at" field's value of the DolaVideoTask entity.
+// If the DolaVideoTask object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DolaVideoTaskMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedAt: %w", err)
+	}
+	return oldValue.UpdatedAt, nil
+}
+
+// ResetUpdatedAt resets all changes to the "updated_at" field.
+func (m *DolaVideoTaskMutation) ResetUpdatedAt() {
+	m.updated_at = nil
+}
+
+// SetCompletedAt sets the "completed_at" field.
+func (m *DolaVideoTaskMutation) SetCompletedAt(t time.Time) {
+	m.completed_at = &t
+}
+
+// CompletedAt returns the value of the "completed_at" field in the mutation.
+func (m *DolaVideoTaskMutation) CompletedAt() (r time.Time, exists bool) {
+	v := m.completed_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCompletedAt returns the old "completed_at" field's value of the DolaVideoTask entity.
+// If the DolaVideoTask object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DolaVideoTaskMutation) OldCompletedAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCompletedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCompletedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCompletedAt: %w", err)
+	}
+	return oldValue.CompletedAt, nil
+}
+
+// ClearCompletedAt clears the value of the "completed_at" field.
+func (m *DolaVideoTaskMutation) ClearCompletedAt() {
+	m.completed_at = nil
+	m.clearedFields[dolavideotask.FieldCompletedAt] = struct{}{}
+}
+
+// CompletedAtCleared returns if the "completed_at" field was cleared in this mutation.
+func (m *DolaVideoTaskMutation) CompletedAtCleared() bool {
+	_, ok := m.clearedFields[dolavideotask.FieldCompletedAt]
+	return ok
+}
+
+// ResetCompletedAt resets all changes to the "completed_at" field.
+func (m *DolaVideoTaskMutation) ResetCompletedAt() {
+	m.completed_at = nil
+	delete(m.clearedFields, dolavideotask.FieldCompletedAt)
+}
+
+// Where appends a list predicates to the DolaVideoTaskMutation builder.
+func (m *DolaVideoTaskMutation) Where(ps ...predicate.DolaVideoTask) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the DolaVideoTaskMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *DolaVideoTaskMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.DolaVideoTask, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *DolaVideoTaskMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *DolaVideoTaskMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (DolaVideoTask).
+func (m *DolaVideoTaskMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *DolaVideoTaskMutation) Fields() []string {
+	fields := make([]string, 0, 26)
+	if m.task_id != nil {
+		fields = append(fields, dolavideotask.FieldTaskID)
+	}
+	if m.user_id != nil {
+		fields = append(fields, dolavideotask.FieldUserID)
+	}
+	if m.api_key_id != nil {
+		fields = append(fields, dolavideotask.FieldAPIKeyID)
+	}
+	if m.account_id != nil {
+		fields = append(fields, dolavideotask.FieldAccountID)
+	}
+	if m.group_id != nil {
+		fields = append(fields, dolavideotask.FieldGroupID)
+	}
+	if m.model != nil {
+		fields = append(fields, dolavideotask.FieldModel)
+	}
+	if m.upstream_model != nil {
+		fields = append(fields, dolavideotask.FieldUpstreamModel)
+	}
+	if m.prompt != nil {
+		fields = append(fields, dolavideotask.FieldPrompt)
+	}
+	if m.ratio != nil {
+		fields = append(fields, dolavideotask.FieldRatio)
+	}
+	if m.duration_seconds != nil {
+		fields = append(fields, dolavideotask.FieldDurationSeconds)
+	}
+	if m.status != nil {
+		fields = append(fields, dolavideotask.FieldStatus)
+	}
+	if m.conversation_id != nil {
+		fields = append(fields, dolavideotask.FieldConversationID)
+	}
+	if m.video_url != nil {
+		fields = append(fields, dolavideotask.FieldVideoURL)
+	}
+	if m.vid != nil {
+		fields = append(fields, dolavideotask.FieldVid)
+	}
+	if m.output_duration != nil {
+		fields = append(fields, dolavideotask.FieldOutputDuration)
+	}
+	if m.width != nil {
+		fields = append(fields, dolavideotask.FieldWidth)
+	}
+	if m.height != nil {
+		fields = append(fields, dolavideotask.FieldHeight)
+	}
+	if m.size != nil {
+		fields = append(fields, dolavideotask.FieldSize)
+	}
+	if m.remaining_quota != nil {
+		fields = append(fields, dolavideotask.FieldRemainingQuota)
+	}
+	if m.last_error_message != nil {
+		fields = append(fields, dolavideotask.FieldLastErrorMessage)
+	}
+	if m.billed != nil {
+		fields = append(fields, dolavideotask.FieldBilled)
+	}
+	if m.billed_at != nil {
+		fields = append(fields, dolavideotask.FieldBilledAt)
+	}
+	if m.user_deleted_at != nil {
+		fields = append(fields, dolavideotask.FieldUserDeletedAt)
+	}
+	if m.created_at != nil {
+		fields = append(fields, dolavideotask.FieldCreatedAt)
+	}
+	if m.updated_at != nil {
+		fields = append(fields, dolavideotask.FieldUpdatedAt)
+	}
+	if m.completed_at != nil {
+		fields = append(fields, dolavideotask.FieldCompletedAt)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *DolaVideoTaskMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case dolavideotask.FieldTaskID:
+		return m.TaskID()
+	case dolavideotask.FieldUserID:
+		return m.UserID()
+	case dolavideotask.FieldAPIKeyID:
+		return m.APIKeyID()
+	case dolavideotask.FieldAccountID:
+		return m.AccountID()
+	case dolavideotask.FieldGroupID:
+		return m.GroupID()
+	case dolavideotask.FieldModel:
+		return m.Model()
+	case dolavideotask.FieldUpstreamModel:
+		return m.UpstreamModel()
+	case dolavideotask.FieldPrompt:
+		return m.Prompt()
+	case dolavideotask.FieldRatio:
+		return m.Ratio()
+	case dolavideotask.FieldDurationSeconds:
+		return m.DurationSeconds()
+	case dolavideotask.FieldStatus:
+		return m.Status()
+	case dolavideotask.FieldConversationID:
+		return m.ConversationID()
+	case dolavideotask.FieldVideoURL:
+		return m.VideoURL()
+	case dolavideotask.FieldVid:
+		return m.Vid()
+	case dolavideotask.FieldOutputDuration:
+		return m.OutputDuration()
+	case dolavideotask.FieldWidth:
+		return m.Width()
+	case dolavideotask.FieldHeight:
+		return m.Height()
+	case dolavideotask.FieldSize:
+		return m.Size()
+	case dolavideotask.FieldRemainingQuota:
+		return m.RemainingQuota()
+	case dolavideotask.FieldLastErrorMessage:
+		return m.LastErrorMessage()
+	case dolavideotask.FieldBilled:
+		return m.Billed()
+	case dolavideotask.FieldBilledAt:
+		return m.BilledAt()
+	case dolavideotask.FieldUserDeletedAt:
+		return m.UserDeletedAt()
+	case dolavideotask.FieldCreatedAt:
+		return m.CreatedAt()
+	case dolavideotask.FieldUpdatedAt:
+		return m.UpdatedAt()
+	case dolavideotask.FieldCompletedAt:
+		return m.CompletedAt()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *DolaVideoTaskMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case dolavideotask.FieldTaskID:
+		return m.OldTaskID(ctx)
+	case dolavideotask.FieldUserID:
+		return m.OldUserID(ctx)
+	case dolavideotask.FieldAPIKeyID:
+		return m.OldAPIKeyID(ctx)
+	case dolavideotask.FieldAccountID:
+		return m.OldAccountID(ctx)
+	case dolavideotask.FieldGroupID:
+		return m.OldGroupID(ctx)
+	case dolavideotask.FieldModel:
+		return m.OldModel(ctx)
+	case dolavideotask.FieldUpstreamModel:
+		return m.OldUpstreamModel(ctx)
+	case dolavideotask.FieldPrompt:
+		return m.OldPrompt(ctx)
+	case dolavideotask.FieldRatio:
+		return m.OldRatio(ctx)
+	case dolavideotask.FieldDurationSeconds:
+		return m.OldDurationSeconds(ctx)
+	case dolavideotask.FieldStatus:
+		return m.OldStatus(ctx)
+	case dolavideotask.FieldConversationID:
+		return m.OldConversationID(ctx)
+	case dolavideotask.FieldVideoURL:
+		return m.OldVideoURL(ctx)
+	case dolavideotask.FieldVid:
+		return m.OldVid(ctx)
+	case dolavideotask.FieldOutputDuration:
+		return m.OldOutputDuration(ctx)
+	case dolavideotask.FieldWidth:
+		return m.OldWidth(ctx)
+	case dolavideotask.FieldHeight:
+		return m.OldHeight(ctx)
+	case dolavideotask.FieldSize:
+		return m.OldSize(ctx)
+	case dolavideotask.FieldRemainingQuota:
+		return m.OldRemainingQuota(ctx)
+	case dolavideotask.FieldLastErrorMessage:
+		return m.OldLastErrorMessage(ctx)
+	case dolavideotask.FieldBilled:
+		return m.OldBilled(ctx)
+	case dolavideotask.FieldBilledAt:
+		return m.OldBilledAt(ctx)
+	case dolavideotask.FieldUserDeletedAt:
+		return m.OldUserDeletedAt(ctx)
+	case dolavideotask.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case dolavideotask.FieldUpdatedAt:
+		return m.OldUpdatedAt(ctx)
+	case dolavideotask.FieldCompletedAt:
+		return m.OldCompletedAt(ctx)
+	}
+	return nil, fmt.Errorf("unknown DolaVideoTask field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *DolaVideoTaskMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case dolavideotask.FieldTaskID:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetTaskID(v)
+		return nil
+	case dolavideotask.FieldUserID:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUserID(v)
+		return nil
+	case dolavideotask.FieldAPIKeyID:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAPIKeyID(v)
+		return nil
+	case dolavideotask.FieldAccountID:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAccountID(v)
+		return nil
+	case dolavideotask.FieldGroupID:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetGroupID(v)
+		return nil
+	case dolavideotask.FieldModel:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetModel(v)
+		return nil
+	case dolavideotask.FieldUpstreamModel:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpstreamModel(v)
+		return nil
+	case dolavideotask.FieldPrompt:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetPrompt(v)
+		return nil
+	case dolavideotask.FieldRatio:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRatio(v)
+		return nil
+	case dolavideotask.FieldDurationSeconds:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDurationSeconds(v)
+		return nil
+	case dolavideotask.FieldStatus:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetStatus(v)
+		return nil
+	case dolavideotask.FieldConversationID:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetConversationID(v)
+		return nil
+	case dolavideotask.FieldVideoURL:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetVideoURL(v)
+		return nil
+	case dolavideotask.FieldVid:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetVid(v)
+		return nil
+	case dolavideotask.FieldOutputDuration:
+		v, ok := value.(float64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetOutputDuration(v)
+		return nil
+	case dolavideotask.FieldWidth:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetWidth(v)
+		return nil
+	case dolavideotask.FieldHeight:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetHeight(v)
+		return nil
+	case dolavideotask.FieldSize:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSize(v)
+		return nil
+	case dolavideotask.FieldRemainingQuota:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRemainingQuota(v)
+		return nil
+	case dolavideotask.FieldLastErrorMessage:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetLastErrorMessage(v)
+		return nil
+	case dolavideotask.FieldBilled:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetBilled(v)
+		return nil
+	case dolavideotask.FieldBilledAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetBilledAt(v)
+		return nil
+	case dolavideotask.FieldUserDeletedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUserDeletedAt(v)
+		return nil
+	case dolavideotask.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case dolavideotask.FieldUpdatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedAt(v)
+		return nil
+	case dolavideotask.FieldCompletedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCompletedAt(v)
+		return nil
+	}
+	return fmt.Errorf("unknown DolaVideoTask field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *DolaVideoTaskMutation) AddedFields() []string {
+	var fields []string
+	if m.adduser_id != nil {
+		fields = append(fields, dolavideotask.FieldUserID)
+	}
+	if m.addapi_key_id != nil {
+		fields = append(fields, dolavideotask.FieldAPIKeyID)
+	}
+	if m.addaccount_id != nil {
+		fields = append(fields, dolavideotask.FieldAccountID)
+	}
+	if m.addgroup_id != nil {
+		fields = append(fields, dolavideotask.FieldGroupID)
+	}
+	if m.addduration_seconds != nil {
+		fields = append(fields, dolavideotask.FieldDurationSeconds)
+	}
+	if m.addoutput_duration != nil {
+		fields = append(fields, dolavideotask.FieldOutputDuration)
+	}
+	if m.addwidth != nil {
+		fields = append(fields, dolavideotask.FieldWidth)
+	}
+	if m.addheight != nil {
+		fields = append(fields, dolavideotask.FieldHeight)
+	}
+	if m.addremaining_quota != nil {
+		fields = append(fields, dolavideotask.FieldRemainingQuota)
+	}
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *DolaVideoTaskMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case dolavideotask.FieldUserID:
+		return m.AddedUserID()
+	case dolavideotask.FieldAPIKeyID:
+		return m.AddedAPIKeyID()
+	case dolavideotask.FieldAccountID:
+		return m.AddedAccountID()
+	case dolavideotask.FieldGroupID:
+		return m.AddedGroupID()
+	case dolavideotask.FieldDurationSeconds:
+		return m.AddedDurationSeconds()
+	case dolavideotask.FieldOutputDuration:
+		return m.AddedOutputDuration()
+	case dolavideotask.FieldWidth:
+		return m.AddedWidth()
+	case dolavideotask.FieldHeight:
+		return m.AddedHeight()
+	case dolavideotask.FieldRemainingQuota:
+		return m.AddedRemainingQuota()
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *DolaVideoTaskMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	case dolavideotask.FieldUserID:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddUserID(v)
+		return nil
+	case dolavideotask.FieldAPIKeyID:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddAPIKeyID(v)
+		return nil
+	case dolavideotask.FieldAccountID:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddAccountID(v)
+		return nil
+	case dolavideotask.FieldGroupID:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddGroupID(v)
+		return nil
+	case dolavideotask.FieldDurationSeconds:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddDurationSeconds(v)
+		return nil
+	case dolavideotask.FieldOutputDuration:
+		v, ok := value.(float64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddOutputDuration(v)
+		return nil
+	case dolavideotask.FieldWidth:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddWidth(v)
+		return nil
+	case dolavideotask.FieldHeight:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddHeight(v)
+		return nil
+	case dolavideotask.FieldRemainingQuota:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddRemainingQuota(v)
+		return nil
+	}
+	return fmt.Errorf("unknown DolaVideoTask numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *DolaVideoTaskMutation) ClearedFields() []string {
+	var fields []string
+	if m.FieldCleared(dolavideotask.FieldAPIKeyID) {
+		fields = append(fields, dolavideotask.FieldAPIKeyID)
+	}
+	if m.FieldCleared(dolavideotask.FieldGroupID) {
+		fields = append(fields, dolavideotask.FieldGroupID)
+	}
+	if m.FieldCleared(dolavideotask.FieldConversationID) {
+		fields = append(fields, dolavideotask.FieldConversationID)
+	}
+	if m.FieldCleared(dolavideotask.FieldVideoURL) {
+		fields = append(fields, dolavideotask.FieldVideoURL)
+	}
+	if m.FieldCleared(dolavideotask.FieldVid) {
+		fields = append(fields, dolavideotask.FieldVid)
+	}
+	if m.FieldCleared(dolavideotask.FieldLastErrorMessage) {
+		fields = append(fields, dolavideotask.FieldLastErrorMessage)
+	}
+	if m.FieldCleared(dolavideotask.FieldBilledAt) {
+		fields = append(fields, dolavideotask.FieldBilledAt)
+	}
+	if m.FieldCleared(dolavideotask.FieldUserDeletedAt) {
+		fields = append(fields, dolavideotask.FieldUserDeletedAt)
+	}
+	if m.FieldCleared(dolavideotask.FieldCompletedAt) {
+		fields = append(fields, dolavideotask.FieldCompletedAt)
+	}
+	return fields
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *DolaVideoTaskMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *DolaVideoTaskMutation) ClearField(name string) error {
+	switch name {
+	case dolavideotask.FieldAPIKeyID:
+		m.ClearAPIKeyID()
+		return nil
+	case dolavideotask.FieldGroupID:
+		m.ClearGroupID()
+		return nil
+	case dolavideotask.FieldConversationID:
+		m.ClearConversationID()
+		return nil
+	case dolavideotask.FieldVideoURL:
+		m.ClearVideoURL()
+		return nil
+	case dolavideotask.FieldVid:
+		m.ClearVid()
+		return nil
+	case dolavideotask.FieldLastErrorMessage:
+		m.ClearLastErrorMessage()
+		return nil
+	case dolavideotask.FieldBilledAt:
+		m.ClearBilledAt()
+		return nil
+	case dolavideotask.FieldUserDeletedAt:
+		m.ClearUserDeletedAt()
+		return nil
+	case dolavideotask.FieldCompletedAt:
+		m.ClearCompletedAt()
+		return nil
+	}
+	return fmt.Errorf("unknown DolaVideoTask nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *DolaVideoTaskMutation) ResetField(name string) error {
+	switch name {
+	case dolavideotask.FieldTaskID:
+		m.ResetTaskID()
+		return nil
+	case dolavideotask.FieldUserID:
+		m.ResetUserID()
+		return nil
+	case dolavideotask.FieldAPIKeyID:
+		m.ResetAPIKeyID()
+		return nil
+	case dolavideotask.FieldAccountID:
+		m.ResetAccountID()
+		return nil
+	case dolavideotask.FieldGroupID:
+		m.ResetGroupID()
+		return nil
+	case dolavideotask.FieldModel:
+		m.ResetModel()
+		return nil
+	case dolavideotask.FieldUpstreamModel:
+		m.ResetUpstreamModel()
+		return nil
+	case dolavideotask.FieldPrompt:
+		m.ResetPrompt()
+		return nil
+	case dolavideotask.FieldRatio:
+		m.ResetRatio()
+		return nil
+	case dolavideotask.FieldDurationSeconds:
+		m.ResetDurationSeconds()
+		return nil
+	case dolavideotask.FieldStatus:
+		m.ResetStatus()
+		return nil
+	case dolavideotask.FieldConversationID:
+		m.ResetConversationID()
+		return nil
+	case dolavideotask.FieldVideoURL:
+		m.ResetVideoURL()
+		return nil
+	case dolavideotask.FieldVid:
+		m.ResetVid()
+		return nil
+	case dolavideotask.FieldOutputDuration:
+		m.ResetOutputDuration()
+		return nil
+	case dolavideotask.FieldWidth:
+		m.ResetWidth()
+		return nil
+	case dolavideotask.FieldHeight:
+		m.ResetHeight()
+		return nil
+	case dolavideotask.FieldSize:
+		m.ResetSize()
+		return nil
+	case dolavideotask.FieldRemainingQuota:
+		m.ResetRemainingQuota()
+		return nil
+	case dolavideotask.FieldLastErrorMessage:
+		m.ResetLastErrorMessage()
+		return nil
+	case dolavideotask.FieldBilled:
+		m.ResetBilled()
+		return nil
+	case dolavideotask.FieldBilledAt:
+		m.ResetBilledAt()
+		return nil
+	case dolavideotask.FieldUserDeletedAt:
+		m.ResetUserDeletedAt()
+		return nil
+	case dolavideotask.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case dolavideotask.FieldUpdatedAt:
+		m.ResetUpdatedAt()
+		return nil
+	case dolavideotask.FieldCompletedAt:
+		m.ResetCompletedAt()
+		return nil
+	}
+	return fmt.Errorf("unknown DolaVideoTask field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *DolaVideoTaskMutation) AddedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *DolaVideoTaskMutation) AddedIDs(name string) []ent.Value {
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *DolaVideoTaskMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *DolaVideoTaskMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *DolaVideoTaskMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *DolaVideoTaskMutation) EdgeCleared(name string) bool {
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *DolaVideoTaskMutation) ClearEdge(name string) error {
+	return fmt.Errorf("unknown DolaVideoTask unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *DolaVideoTaskMutation) ResetEdge(name string) error {
+	return fmt.Errorf("unknown DolaVideoTask edge %s", name)
 }
 
 // ErrorPassthroughRuleMutation represents an operation that mutates the ErrorPassthroughRule nodes in the graph.

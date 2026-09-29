@@ -863,6 +863,64 @@ var (
 			},
 		},
 	}
+	// DolaVideoTasksColumns holds the columns for the "dola_video_tasks" table.
+	DolaVideoTasksColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt64, Increment: true},
+		{Name: "task_id", Type: field.TypeString, Size: 64},
+		{Name: "user_id", Type: field.TypeInt64},
+		{Name: "api_key_id", Type: field.TypeInt64, Nullable: true},
+		{Name: "account_id", Type: field.TypeInt64},
+		{Name: "group_id", Type: field.TypeInt64, Nullable: true},
+		{Name: "model", Type: field.TypeString, Size: 128},
+		{Name: "upstream_model", Type: field.TypeString, Size: 64, Default: ""},
+		{Name: "prompt", Type: field.TypeString, Default: "", SchemaType: map[string]string{"postgres": "text"}},
+		{Name: "ratio", Type: field.TypeString, Size: 16, Default: ""},
+		{Name: "duration_seconds", Type: field.TypeInt, Default: 0},
+		{Name: "status", Type: field.TypeString, Size: 32, Default: "queued"},
+		{Name: "conversation_id", Type: field.TypeString, Nullable: true, Size: 64},
+		{Name: "video_url", Type: field.TypeString, Nullable: true, SchemaType: map[string]string{"postgres": "text"}},
+		{Name: "vid", Type: field.TypeString, Nullable: true, Size: 128},
+		{Name: "output_duration", Type: field.TypeFloat64, Default: 0},
+		{Name: "width", Type: field.TypeInt, Default: 0},
+		{Name: "height", Type: field.TypeInt, Default: 0},
+		{Name: "size", Type: field.TypeString, Size: 32, Default: ""},
+		{Name: "remaining_quota", Type: field.TypeInt, Default: -1},
+		{Name: "last_error_message", Type: field.TypeString, Nullable: true, SchemaType: map[string]string{"postgres": "text"}},
+		{Name: "billed", Type: field.TypeBool, Default: false},
+		{Name: "billed_at", Type: field.TypeTime, Nullable: true, SchemaType: map[string]string{"postgres": "timestamptz"}},
+		{Name: "user_deleted_at", Type: field.TypeTime, Nullable: true, SchemaType: map[string]string{"postgres": "timestamptz"}},
+		{Name: "created_at", Type: field.TypeTime, SchemaType: map[string]string{"postgres": "timestamptz"}},
+		{Name: "updated_at", Type: field.TypeTime, SchemaType: map[string]string{"postgres": "timestamptz"}},
+		{Name: "completed_at", Type: field.TypeTime, Nullable: true, SchemaType: map[string]string{"postgres": "timestamptz"}},
+	}
+	// DolaVideoTasksTable holds the schema information for the "dola_video_tasks" table.
+	DolaVideoTasksTable = &schema.Table{
+		Name:       "dola_video_tasks",
+		Columns:    DolaVideoTasksColumns,
+		PrimaryKey: []*schema.Column{DolaVideoTasksColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "dolavideotask_task_id",
+				Unique:  true,
+				Columns: []*schema.Column{DolaVideoTasksColumns[1]},
+			},
+			{
+				Name:    "dolavideotask_user_id_created_at",
+				Unique:  false,
+				Columns: []*schema.Column{DolaVideoTasksColumns[2], DolaVideoTasksColumns[24]},
+			},
+			{
+				Name:    "dolavideotask_account_id_status",
+				Unique:  false,
+				Columns: []*schema.Column{DolaVideoTasksColumns[4], DolaVideoTasksColumns[11]},
+			},
+			{
+				Name:    "dolavideotask_status",
+				Unique:  false,
+				Columns: []*schema.Column{DolaVideoTasksColumns[11]},
+			},
+		},
+	}
 	// ErrorPassthroughRulesColumns holds the columns for the "error_passthrough_rules" table.
 	ErrorPassthroughRulesColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeInt64, Increment: true},
@@ -2102,6 +2160,7 @@ var (
 		ChannelMonitorHistoriesTable,
 		ChannelMonitorRequestTemplatesTable,
 		CompositeModelRoutesTable,
+		DolaVideoTasksTable,
 		ErrorPassthroughRulesTable,
 		GroupsTable,
 		IdempotencyRecordsTable,
@@ -2188,6 +2247,9 @@ func init() {
 	CompositeModelRoutesTable.ForeignKeys[0].RefTable = GroupsTable
 	CompositeModelRoutesTable.Annotation = &entsql.Annotation{
 		Table: "composite_model_routes",
+	}
+	DolaVideoTasksTable.Annotation = &entsql.Annotation{
+		Table: "dola_video_tasks",
 	}
 	ErrorPassthroughRulesTable.Annotation = &entsql.Annotation{
 		Table: "error_passthrough_rules",
