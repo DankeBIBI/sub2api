@@ -107,6 +107,9 @@ func RegisterGatewayRoutes(
 			// （image2api 的 /v1/videos）。
 			h.OpenAIGateway.OpenAIVideoGeneration(c)
 			return
+		case service.PlatformDola:
+			h.DolaVideo.DolaVideoGeneration(c)
+			return
 		}
 		service.MarkOpsClientBusinessLimited(c, service.OpsClientBusinessLimitedReasonLocalFeatureGate)
 		c.JSON(http.StatusNotFound, gin.H{
@@ -127,6 +130,9 @@ func RegisterGatewayRoutes(
 		case service.PlatformOpenAI:
 			h.OpenAIGateway.OpenAIVideoStatus(c)
 			return
+		case service.PlatformDola:
+			h.DolaVideo.DolaVideoStatus(c)
+			return
 		}
 		service.MarkOpsClientBusinessLimited(c, service.OpsClientBusinessLimitedReasonLocalFeatureGate)
 		c.JSON(http.StatusNotFound, gin.H{
@@ -146,6 +152,9 @@ func RegisterGatewayRoutes(
 			return
 		case service.PlatformOpenAI:
 			h.OpenAIGateway.OpenAIVideoContent(c)
+			return
+		case service.PlatformDola:
+			h.DolaVideo.DolaVideoContent(c)
 			return
 		}
 		service.MarkOpsClientBusinessLimited(c, service.OpsClientBusinessLimitedReasonLocalFeatureGate)

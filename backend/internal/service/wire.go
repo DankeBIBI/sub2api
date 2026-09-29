@@ -1,4 +1,4 @@
-package service
+﻿package service
 
 import (
 	"context"
@@ -843,6 +843,8 @@ var ProviderSet = wire.NewSet(
 	NewOpenAIGatewayService,
 	ProvideImageStorageSettingService,
 	ProvideImageTaskService,
+	NewModelTiersService,
+	ProvideDolaVideoService,
 	ProvideBatchImageModelPricingResolver,
 	NewBatchImagePublicService,
 	NewBatchImageDownloadService,

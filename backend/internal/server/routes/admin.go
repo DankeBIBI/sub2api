@@ -557,6 +557,10 @@ func registerSettingsRoutes(admin *gin.RouterGroup, h *handler.Handlers) {
 	{
 		adminSettings.GET("", h.Admin.Setting.GetSettings)
 		adminSettings.PUT("", h.Admin.Setting.UpdateSettings)
+		// 模型档位（画幅/时长/参考图）是结构化配置，走独立接口而不是
+		// 通用 KV：前端要按模型逐项编辑，通用 KV 只能整体覆盖一个字符串。
+		adminSettings.GET("/model-tiers", h.Admin.ModelTiers.GetModelTiers)
+		adminSettings.PUT("/model-tiers", h.Admin.ModelTiers.UpdateModelTiers)
 		adminSettings.POST("/test-smtp", h.Admin.Setting.TestSMTPConnection)
 		adminSettings.POST("/send-test-email", h.Admin.Setting.SendTestEmail)
 		adminSettings.GET("/email-templates", h.Admin.Setting.ListEmailTemplates)

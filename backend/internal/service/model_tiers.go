@@ -1,0 +1,245 @@
+package service
+
+import (
+	"context"
+	"encoding/json"
+	"log/slog"
+	"sort"
+	"strings"
+	"sync"
+)
+
+// modelTiersSettingKey 是模型档位配置在 settings 表里的键。
+const modelTiersSettingKey = "gateway.model_tiers"
+
+// ModelTiers 描述一个模型对外允许的参数档位。
+//
+// 为什么要做成「配置」而不是写死：dola 上游并不通过任何接口声明
+// 「这个模型支持哪些时长 / 画幅 / 参考图模式」，这些是我们从 06 文档实测
+// 反推出来的，属于**尽力而为的默认值**。真实能力会随上游调整而变化，
+// 写死就意味着每次上游改能力都要发版。做成配置后，管理员可在后台改。
+type ModelTiers struct {
+	/** 支持的画幅比例 */
+	Ratios []string `json:"ratios"`
+	/** 支持的分辨率标签（仅作展示，实际出片尺寸以上游返回为准） */
+	Resolutions []string `json:"resolutions"`
+	/** 支持的时长档位（秒） */
+	Durations []int `json:"durations"`
+	/** 参考图模式：none=纯文生视频，image=支持首帧参考图 */
+	ReferenceMode string `json:"reference_mode"`
+	/** 参考图数量上限，0 表示不支持参考图 */
+	MaxReferenceImages int `json:"max_reference_images"`
+}
+
+// ModelTiersCatalog 是「模型名 → 档位」的映射。
+type ModelTiersCatalog map[string]ModelTiers
+
+// 参考图模式的合法取值。
+const (
+	ModelReferenceModeNone  = "none"
+	ModelReferenceModeImage = "image"
+)
+
+// builtinModelTiers 是随代码分发的默认档位。
+//
+// 注意：这些值来自 06 文档 §2.1 / §6 的实测记录，**不是**上游接口的权威声明。
+// 上游一旦调整能力，这里不会自动跟随，请由管理员在后台校准。
+var builtinModelTiers = ModelTiersCatalog{
+	"dola-seedance-2.0": {
+		Ratios:            []string{"16:9", "9:16", "1:1"},
+		Resolutions:       []string{"720p"},
+		Durations:         []int{5, 10, 15, 30},
+		ReferenceMode:     ModelReferenceModeImage,
+		MaxReferenceImages: 1,
+	},
+	"dola-seedance-2.5": {
+		Ratios:            []string{"16:9", "9:16", "1:1"},
+		Resolutions:       []string{"720p"},
+		Durations:         []int{5, 10, 15, 30},
+		ReferenceMode:     ModelReferenceModeImage,
+		MaxReferenceImages: 1,
+	},
+}
+
+// BuiltinModelTiers 返回内置档位的深拷贝。
+func BuiltinModelTiers() ModelTiersCatalog {
+	out := make(ModelTiersCatalog, len(builtinModelTiers))
+	for name, tiers := range builtinModelTiers {
+		out[name] = tiers.clone()
+	}
+
+	return out
+}
+
+// clone 深拷贝档位，避免调用方改到全局内置值。
+func (t ModelTiers) clone() ModelTiers {
+	clone := t
+	clone.Ratios = append([]string(nil), t.Ratios...)
+	clone.Resolutions = append([]string(nil), t.Resolutions...)
+	clone.Durations = append([]int(nil), t.Durations...)
+
+	return clone
+}
+
+// ModelTiersService 读写模型档位配置。
+type ModelTiersService struct {
+	settings SettingRepository
+	// cacheMu 保护 cached：/v1/models 是高频只读接口，不能每次都打 settings 表。
+	cacheMu sync.RWMutex
+	cached  ModelTiersCatalog
+	// loaded 区分「还没读过」与「读到的是空目录」两种状态。
+	loaded bool
+}
+
+// NewModelTiersService 构造模型档位服务。
+func NewModelTiersService(settings SettingRepository) *ModelTiersService {
+	return &ModelTiersService{
+		settings: settings,
+		cached:   BuiltinModelTiers(),
+	}
+}
+
+// GetCatalog 返回生效中的完整档位目录（内置 + 管理员覆盖）。
+//
+// 读取失败时回落到内置档位而不是报错：档位是展示/校验用的辅助信息，
+// 配置读不出来不该让整个 /v1/models 挂掉。
+func (s *ModelTiersService) GetCatalog(ctx context.Context) ModelTiersCatalog {
+	s.cacheMu.RLock()
+	if s.loaded {
+		catalog := s.cached
+		s.cacheMu.RUnlock()
+
+		return cloneCatalog(catalog)
+	}
+	s.cacheMu.RUnlock()
+
+	catalog := BuiltinModelTiers()
+
+	raw, err := s.settings.GetValue(ctx, modelTiersSettingKey)
+	if err != nil {
+		slog.Warn("model_tiers: 读取配置失败，回落内置档位", "err", err)
+		s.storeCache(catalog)
+
+		return cloneCatalog(catalog)
+	}
+
+	if strings.TrimSpace(raw) != "" {
+		overrides := ModelTiersCatalog{}
+		if err := json.Unmarshal([]byte(raw), &overrides); err != nil {
+			slog.Warn("model_tiers: 配置解析失败，回落内置档位", "err", err)
+		} else {
+			for name, tiers := range overrides {
+				catalog[name] = tiers
+			}
+		}
+	}
+
+	s.storeCache(catalog)
+
+	return cloneCatalog(catalog)
+}
+
+// storeCache 写入内存缓存。
+func (s *ModelTiersService) storeCache(catalog ModelTiersCatalog) {
+	s.cacheMu.Lock()
+	defer s.cacheMu.Unlock()
+
+	s.cached = catalog
+	s.loaded = true
+}
+
+// GetTiers 返回单个模型的档位。
+//
+// 模型未登记时返回一个「宽松但明确」的默认值：允许 16:9/9:16/1:1 与 5-30s。
+// 这里不能返回零值 —— 零值会让前端拿到空档位而无法发起任何请求。
+func (s *ModelTiersService) GetTiers(ctx context.Context, model string) ModelTiers {
+	catalog := s.GetCatalog(ctx)
+	if tiers, ok := catalog[model]; ok {
+		return tiers
+	}
+
+	return ModelTiers{
+		Ratios:            []string{"16:9", "9:16", "1:1"},
+		Durations:         []int{5, 10, 15, 30},
+		ReferenceMode:     ModelReferenceModeNone,
+		MaxReferenceImages: 0,
+	}
+}
+
+// SetCatalog 覆盖写入管理员自定义档位（只存覆盖项，不落内置默认值）。
+func (s *ModelTiersService) SetCatalog(ctx context.Context, catalog ModelTiersCatalog) error {
+	normalized := make(ModelTiersCatalog, len(catalog))
+	for name, tiers := range catalog {
+		key := strings.TrimSpace(name)
+		if key == "" {
+			continue
+		}
+		normalized[key] = normalizeModelTiers(tiers)
+	}
+
+	// 排序后序列化：配置表存的是文本行，没有稳定顺序会导致每次保存都产生 diff。
+	payload, err := json.Marshal(normalized)
+	if err != nil {
+		return err
+	}
+
+	if err := s.settings.Set(ctx, modelTiersSettingKey, string(payload)); err != nil {
+		return err
+	}
+
+	merged := BuiltinModelTiers()
+	for name, tiers := range normalized {
+		merged[name] = tiers
+	}
+	s.storeCache(merged)
+
+	return nil
+}
+
+// normalizeModelTiers 归一管理员输入。
+//
+// 归一而不是校验报错的原因：档位是运营配置，写错时「就近修正」比
+// 整个保存被拒更有用 —— 前端会立刻按修正后的档位渲染，不会带着脏数据继续。
+func normalizeModelTiers(tiers ModelTiers) ModelTiers {
+	out := tiers.clone()
+
+	if out.Ratios == nil {
+		out.Ratios = []string{}
+	}
+	if out.Resolutions == nil {
+		out.Resolutions = []string{}
+	}
+	if out.Durations == nil {
+		out.Durations = []int{}
+	}
+
+	sort.Strings(out.Ratios)
+	sort.Strings(out.Resolutions)
+	sort.Ints(out.Durations)
+
+	switch out.ReferenceMode {
+	case ModelReferenceModeImage, ModelReferenceModeNone:
+	default:
+		out.ReferenceMode = ModelReferenceModeNone
+	}
+
+	if out.MaxReferenceImages < 0 {
+		out.MaxReferenceImages = 0
+	}
+	if out.ReferenceMode == ModelReferenceModeNone {
+		// 不支持参考图却填了数量上限，属于自相矛盾的配置。
+		out.MaxReferenceImages = 0
+	}
+
+	return out
+}
+
+// cloneCatalog 深拷贝整个目录。
+func cloneCatalog(catalog ModelTiersCatalog) ModelTiersCatalog {
+	out := make(ModelTiersCatalog, len(catalog))
+	for name, tiers := range catalog {
+		out[name] = tiers.clone()
+	}
+
+	return out
+}

@@ -101,9 +101,11 @@ type DolaVideoTaskRecord struct {
 type DolaVideoService struct {
 	store DolaVideoStore
 	pool  DolaVideoAccountPool
-	// platformProxy 是全局代理（未单独给账号配代理时用）。
+	// platformProxy 是平台级代理（未单独给账号配代理时用），惰性解析。
 	// dola 需海外出口，平台级配置能避免每个账号重复填。
 	platformProxy string
+	// resolveProxy 惰性读取平台代理，由 wire 注入（依赖 settings 表）。
+	resolveProxy func(ctx context.Context) string
 	// newClient 抽成字段是为了按代理切换 client，同时给测试留注入点。
 	newClient func() *dola.Client
 }
@@ -256,7 +258,7 @@ func (s *DolaVideoService) submitWithFailover(
 		}
 
 		submitCtx, cancel := context.WithTimeout(ctx, dolaSubmitTimeout)
-		convID, remaining, err := s.clientForAccount(acc).SubmitVideo(submitCtx, req)
+		convID, remaining, err := s.clientForAccount(ctx, acc).SubmitVideo(submitCtx, req)
 		cancel()
 		if err == nil {
 			return convID, remaining, nil
@@ -278,10 +280,10 @@ func (s *DolaVideoService) submitWithFailover(
 //
 // 每个账号必须走自己的代理：dola 是海外站点，代理缺失/错误的表现就是超时，
 // 而账号 cookie 与出口 IP 是绑定的，换出口同样会触发风控。
-func (s *DolaVideoService) clientForAccount(acc *Account) *dola.Client {
+func (s *DolaVideoService) clientForAccount(ctx context.Context, acc *Account) *dola.Client {
 	proxy := acc.GetDolaProxyURL()
 	if proxy == "" {
-		proxy = s.platformProxy
+		proxy = s.resolvePlatformProxy(ctx)
 	}
 
 	if proxy == "" {
@@ -292,6 +294,15 @@ func (s *DolaVideoService) clientForAccount(acc *Account) *dola.Client {
 	client.SetProxy(proxy)
 
 	return client
+}
+
+// resolvePlatformProxy 取平台级代理。
+func (s *DolaVideoService) resolvePlatformProxy(ctx context.Context) string {
+	if s.resolveProxy != nil {
+		return strings.TrimSpace(s.resolveProxy(ctx))
+	}
+
+	return strings.TrimSpace(s.platformProxy)
 }
 
 // dolaAccountCandidates 过滤出可用的 dola 账号：状态激活 + cookie 合格 + 设备指纹完整。
@@ -406,7 +417,7 @@ func (s *DolaVideoService) pollTask(ctx context.Context, record *DolaVideoTaskRe
 		return nil, fmt.Errorf("%w: account=%d 设备指纹缺失", ErrDolaAccountNotReady, acc.ID)
 	}
 
-	result, err := s.clientForAccount(&acc).PollVideoOnce(ctx, acc.GetDolaCookie(), device, record.ConversationID)
+	result, err := s.clientForAccount(ctx, &acc).PollVideoOnce(ctx, acc.GetDolaCookie(), device, record.ConversationID)
 	if err != nil {
 		return nil, err
 	}
@@ -432,7 +443,7 @@ func (s *DolaVideoService) pollTask(ctx context.Context, record *DolaVideoTaskRe
 	record.Height = result.Height
 	record.Size = dolaVideoSizeTag(result.Width, result.Height)
 	record.RemainingQuota = remaining
-	record.CompletedAt = ptrTime(time.Now())
+	record.CompletedAt = dolaTimePtr(time.Now())
 
 	return record, nil
 }
@@ -501,7 +512,7 @@ func dolaVideoSizeTag(width, height int) string {
 	return fmt.Sprintf("%dx%d", width, height)
 }
 
-// ptrTime 返回时间指针，用于可选时间字段。
-func ptrTime(t time.Time) *time.Time {
+// dolaTimePtr 返回时间指针（ent 的可选时间字段是 *time.Time）。
+func dolaTimePtr(t time.Time) *time.Time {
 	return &t
 }

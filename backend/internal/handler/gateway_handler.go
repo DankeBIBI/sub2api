@@ -46,6 +46,8 @@ type GatewayHandler struct {
 	userService               *service.UserService
 	billingCacheService       *service.BillingCacheService
 	usageService              *service.UsageService
+	// modelTiers 读模型档位配置（/v1/models 需要附带可配参数）。
+	modelTiers *service.ModelTiersService
 	apiKeyService             *service.APIKeyService
 	usageRecordWorkerPool     *service.UsageRecordWorkerPool
 	errorPassthroughService   *service.ErrorPassthroughService
@@ -1075,6 +1077,9 @@ func (h *GatewayHandler) Messages(c *gin.Context) {
 // Falls back to default models if no whitelist is configured
 func (h *GatewayHandler) Models(c *gin.Context) {
 	apiKey, _ := middleware2.GetAPIKeyFromContext(c)
+	// 档位目录整次请求只读一次：/v1/models 是启动时高频调用，
+	// 每个模型都查一次设置会把 settings 表打满。
+	tiers := h.modelTiersForRequest(c.Request.Context())
 
 	var groupID *int64
 	var platform string
@@ -1091,7 +1096,7 @@ func (h *GatewayHandler) Models(c *gin.Context) {
 		availableModels := h.compositeAvailableModels(c.Request.Context(), groupID)
 		if apiKey != nil && apiKey.Group != nil && apiKey.Group.CustomModelsListEnabled() {
 			availableModels = filterModelsByCustomList(availableModels, defaultModelIDsForPlatform(service.PlatformComposite), apiKey.Group.ModelsListConfig.Models)
-			writeCustomModelsList(c, service.PlatformComposite, availableModels)
+			writeCustomModelsList(c, service.PlatformComposite, availableModels, tiers)
 			return
 		}
 		if len(availableModels) > 0 {
@@ -1107,7 +1112,18 @@ func (h *GatewayHandler) Models(c *gin.Context) {
 	if apiKey != nil && apiKey.Group != nil && apiKey.Group.CustomModelsListEnabled() {
 		fallbackModels := defaultModelIDsForPlatform(platform)
 		availableModels = filterModelsByCustomList(customModelsListSource(platform, availableModels, fallbackModels), fallbackModels, apiKey.Group.ModelsListConfig.Models)
-		writeCustomModelsList(c, platform, availableModels)
+		writeCustomModelsList(c, platform, availableModels, tiers)
+		return
+	}
+
+	// dola 是纯视频平台，没有账号级模型清单，目录固定来自内置注册表。
+	// 提前返回可避免掉进最后的 claude.DefaultModels 兜底。
+	if platform == service.PlatformDola {
+		models := service.DolaModelIDs()
+		if len(availableModels) > 0 {
+			models = availableModels
+		}
+		writeDolaModelsList(c, models, tiers)
 		return
 	}
 
@@ -1146,6 +1162,16 @@ func (h *GatewayHandler) Models(c *gin.Context) {
 // CodexModels returns the effective group model list using the manifest shape
 // expected by Codex custom providers. Official OpenAI groups continue to use
 // OpenAIGatewayHandler.CodexModels so their live upstream metadata is preserved.
+// modelTiersForRequest 读取模型档位目录。
+// 未注入档位服务时（单测、极简部署）返回 nil，由调用方走内置默认。
+func (h *GatewayHandler) modelTiersForRequest(ctx context.Context) service.ModelTiersCatalog {
+	if h == nil || h.modelTiers == nil {
+		return nil
+	}
+
+	return h.modelTiers.GetCatalog(ctx)
+}
+
 func (h *GatewayHandler) CodexModels(c *gin.Context) {
 	apiKey, ok := middleware2.GetAPIKeyFromContext(c)
 	if !ok || apiKey == nil || apiKey.Group == nil {
@@ -1267,7 +1293,65 @@ func writeModelsList(c *gin.Context, platform string, modelIDs []string) {
 	})
 }
 
-func writeCustomModelsList(c *gin.Context, platform string, modelIDs []string) {
+// dolaModelListItem 是 dola 模型在 /v1/models 里的条目。
+//
+// 与其它平台不同，dola 的条目额外带 model_capabilities：
+// 客户端（infinite-canvas）据此渲染画幅/时长/参考图选择器。
+// 这些档位来自后台配置（内置默认值来自 06 文档实测），不是上游权威声明。
+type dolaModelListItem struct {
+	ID      string `json:"id"`
+	Object  string `json:"object"`
+	OwnedBy string `json:"owned_by"`
+	// Type 固定 video：dola 只有视频能力。
+	Type        string `json:"type"`
+	DisplayName string `json:"display_name"`
+	// UpstreamModel 是上游模型键，排查问题时对账用。
+	UpstreamModel    string            `json:"upstream_model"`
+	ModelCapabilities service.ModelTiers `json:"model_capabilities"`
+}
+
+// writeDolaModelsList 输出 dola 模型列表（附带可配档位）。
+func writeDolaModelsList(c *gin.Context, modelIDs []string, tiers service.ModelTiersCatalog) {
+	models := make([]dolaModelListItem, 0, len(modelIDs))
+	for _, modelID := range modelIDs {
+		item := dolaModelListItem{
+			ID:          modelID,
+			Object:      "model",
+			OwnedBy:     "dola",
+			Type:        "video",
+			DisplayName: modelID,
+		}
+
+		if meta, ok := service.LookupDolaModel(modelID); ok {
+			item.DisplayName = meta.DisplayName
+			item.UpstreamModel = meta.UpstreamModel
+		}
+
+		if tier, ok := tiers[modelID]; ok {
+			item.ModelCapabilities = tier
+		} else {
+			// 未登记模型也要给一份可用档位，前端拿到空数组会渲染不出任何选项。
+			item.ModelCapabilities = service.ModelTiers{
+				Ratios:        []string{"16:9", "9:16", "1:1"},
+				Durations:     []int{5, 10, 15, 30},
+				ReferenceMode: service.ModelReferenceModeNone,
+			}
+		}
+
+		models = append(models, item)
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"object": "list",
+		"data":   models,
+	})
+}
+
+func writeCustomModelsList(c *gin.Context, platform string, modelIDs []string, tiers service.ModelTiersCatalog) {
+	if platform == service.PlatformDola {
+		writeDolaModelsList(c, modelIDs, tiers)
+		return
+	}
 	if platform == service.PlatformOpenAI {
 		writeOpenAIModelsList(c, modelIDs)
 		return
@@ -1442,6 +1526,8 @@ func defaultCodexModelIDsForPlatform(platform string) []string {
 
 func defaultModelIDsForPlatform(platform string) []string {
 	switch platform {
+	case service.PlatformDola:
+		return service.DolaModelIDs()
 	case service.PlatformOpenAI:
 		return openai.DefaultModelIDs()
 	case service.PlatformGemini:

@@ -197,6 +197,32 @@ func DolaModels() []DolaModel {
 	return out
 }
 
+// DolaModelIDs 返回 dola 对外模型名列表。
+func DolaModelIDs() []string {
+	out := make([]string, 0, len(dolaModelCatalog))
+	for _, m := range dolaModelCatalog {
+		out = append(out, m.Model)
+	}
+
+	return out
+}
+
+// LookupDolaModel 按对外模型名查目录项，兼容直接传上游键。
+func LookupDolaModel(model string) (DolaModel, bool) {
+	if m, ok := resolveDolaPublicModel(model); ok {
+		return m, true
+	}
+
+	name := strings.ToLower(strings.TrimSpace(model))
+	for _, m := range dolaModelCatalog {
+		if m.UpstreamModel == name {
+			return m, true
+		}
+	}
+
+	return DolaModel{}, false
+}
+
 // isDolaSupportedModel 判断是否在 dola 目录内（大小写不敏感）。
 func isDolaSupportedModel(model string) bool {
 	_, ok := resolveDolaPublicModel(model)
