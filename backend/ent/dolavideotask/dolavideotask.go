@@ -53,6 +53,10 @@ const (
 	FieldRemainingQuota = "remaining_quota"
 	// FieldLastErrorMessage holds the string denoting the last_error_message field in the database.
 	FieldLastErrorMessage = "last_error_message"
+	// FieldLastPolledAt holds the string denoting the last_polled_at field in the database.
+	FieldLastPolledAt = "last_polled_at"
+	// FieldPollFailures holds the string denoting the poll_failures field in the database.
+	FieldPollFailures = "poll_failures"
 	// FieldBilled holds the string denoting the billed field in the database.
 	FieldBilled = "billed"
 	// FieldBilledAt holds the string denoting the billed_at field in the database.
@@ -92,6 +96,8 @@ var Columns = []string{
 	FieldSize,
 	FieldRemainingQuota,
 	FieldLastErrorMessage,
+	FieldLastPolledAt,
+	FieldPollFailures,
 	FieldBilled,
 	FieldBilledAt,
 	FieldUserDeletedAt,
@@ -147,6 +153,8 @@ var (
 	SizeValidator func(string) error
 	// DefaultRemainingQuota holds the default value on creation for the "remaining_quota" field.
 	DefaultRemainingQuota int
+	// DefaultPollFailures holds the default value on creation for the "poll_failures" field.
+	DefaultPollFailures int
 	// DefaultBilled holds the default value on creation for the "billed" field.
 	DefaultBilled bool
 	// DefaultCreatedAt holds the default value on creation for the "created_at" field.
@@ -263,6 +271,16 @@ func ByRemainingQuota(opts ...sql.OrderTermOption) OrderOption {
 // ByLastErrorMessage orders the results by the last_error_message field.
 func ByLastErrorMessage(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldLastErrorMessage, opts...).ToFunc()
+}
+
+// ByLastPolledAt orders the results by the last_polled_at field.
+func ByLastPolledAt(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldLastPolledAt, opts...).ToFunc()
+}
+
+// ByPollFailures orders the results by the poll_failures field.
+func ByPollFailures(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldPollFailures, opts...).ToFunc()
 }
 
 // ByBilled orders the results by the billed field.

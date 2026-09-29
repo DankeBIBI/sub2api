@@ -994,16 +994,20 @@ func init() {
 	dolavideotaskDescRemainingQuota := dolavideotaskFields[18].Descriptor()
 	// dolavideotask.DefaultRemainingQuota holds the default value on creation for the remaining_quota field.
 	dolavideotask.DefaultRemainingQuota = dolavideotaskDescRemainingQuota.Default.(int)
+	// dolavideotaskDescPollFailures is the schema descriptor for poll_failures field.
+	dolavideotaskDescPollFailures := dolavideotaskFields[21].Descriptor()
+	// dolavideotask.DefaultPollFailures holds the default value on creation for the poll_failures field.
+	dolavideotask.DefaultPollFailures = dolavideotaskDescPollFailures.Default.(int)
 	// dolavideotaskDescBilled is the schema descriptor for billed field.
-	dolavideotaskDescBilled := dolavideotaskFields[20].Descriptor()
+	dolavideotaskDescBilled := dolavideotaskFields[22].Descriptor()
 	// dolavideotask.DefaultBilled holds the default value on creation for the billed field.
 	dolavideotask.DefaultBilled = dolavideotaskDescBilled.Default.(bool)
 	// dolavideotaskDescCreatedAt is the schema descriptor for created_at field.
-	dolavideotaskDescCreatedAt := dolavideotaskFields[23].Descriptor()
+	dolavideotaskDescCreatedAt := dolavideotaskFields[25].Descriptor()
 	// dolavideotask.DefaultCreatedAt holds the default value on creation for the created_at field.
 	dolavideotask.DefaultCreatedAt = dolavideotaskDescCreatedAt.Default.(func() time.Time)
 	// dolavideotaskDescUpdatedAt is the schema descriptor for updated_at field.
-	dolavideotaskDescUpdatedAt := dolavideotaskFields[24].Descriptor()
+	dolavideotaskDescUpdatedAt := dolavideotaskFields[26].Descriptor()
 	// dolavideotask.DefaultUpdatedAt holds the default value on creation for the updated_at field.
 	dolavideotask.DefaultUpdatedAt = dolavideotaskDescUpdatedAt.Default.(func() time.Time)
 	// dolavideotask.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.

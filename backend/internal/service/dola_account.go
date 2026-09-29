@@ -167,20 +167,20 @@ type DolaModel struct {
 // 由 model_tiers 配置下发，后台可改。
 var dolaModelCatalog = []DolaModel{
 	{
-		Model:             "dola-seedance-2.0",
-		UpstreamModel:     dola.ModelSeedance,
-		DisplayName:       "Dola Seedance 2.0",
-		Ratios:            []string{"16:9", "9:16", "1:1"},
+		Model:              "dola-seedance-2.0",
+		UpstreamModel:      dola.ModelSeedance,
+		DisplayName:        "Dola Seedance 2.0",
+		Ratios:             []string{"16:9", "9:16", "1:1"},
 		MaxDurationSeconds: 30,
-		DailyLimit:        DolaDailyLimitSeedance20,
+		DailyLimit:         DolaDailyLimitSeedance20,
 	},
 	{
-		Model:             "dola-seedance-2.5",
-		UpstreamModel:     dola.ModelSeedance25,
-		DisplayName:       "Dola Seedance 2.5",
-		Ratios:            []string{"16:9", "9:16", "1:1"},
+		Model:              "dola-seedance-2.5",
+		UpstreamModel:      dola.ModelSeedance25,
+		DisplayName:        "Dola Seedance 2.5",
+		Ratios:             []string{"16:9", "9:16", "1:1"},
 		MaxDurationSeconds: 30,
-		DailyLimit:        DolaDailyLimitSeedance25,
+		DailyLimit:         DolaDailyLimitSeedance25,
 	},
 }
 

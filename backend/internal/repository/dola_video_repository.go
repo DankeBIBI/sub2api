@@ -13,10 +13,12 @@ import (
 	"github.com/Wei-Shaw/sub2api/internal/service"
 )
 
-// dolaErrTaskNotFound 与 service 层的 ErrDolaTaskNotFound 对齐。
-// repository 不得 import service 的错误常量以外的包造成环，这里用哨兵错误
-// 由 service 层通过 errors.Is 判定，避免 handler 区分「不存在」与「查库失败」。
-var errDolaTaskNotFound = errors.New("dola: 视频任务不存在")
+// errDolaTaskNotFound 复用 service 层的哨兵错误。
+//
+// 不能在这里 errors.New 一个同名字符串的错误：errors.Is 走的是指针相等，
+// 两个内容相同但实例不同的 error 匹配不上，任务不存在会被 handler 判成 500。
+// repository 已经 import service，复用它的哨兵是单一真相源。
+var errDolaTaskNotFound = service.ErrDolaTaskNotFound
 
 // DolaVideoRepository 基于 ent 实现 dola 视频任务存储。
 type DolaVideoRepository struct {
@@ -80,22 +82,6 @@ func (r *DolaVideoRepository) GetTask(ctx context.Context, taskID string) (servi
 	return dolaTaskRecord(row), nil
 }
 
-// TaskGroupID 返回任务提交时的分组（nil = 平台级账号池）。
-func (r *DolaVideoRepository) TaskGroupID(ctx context.Context, taskID string) (*int64, error) {
-	row, err := r.client.DolaVideoTask.Query().
-		Where(dolavideotask.TaskIDEQ(taskID)).
-		Only(ctx)
-	if err != nil {
-		if ent.IsNotFound(err) {
-			return nil, errDolaTaskNotFound
-		}
-
-		return nil, fmt.Errorf("dola: 查询任务分组失败: %w", err)
-	}
-
-	return row.GroupID, nil
-}
-
 // MarkInProgress 记录会话 id 并推进到 in_progress。
 func (r *DolaVideoRepository) MarkInProgress(ctx context.Context, taskID string, conversationID string) error {
 	return r.patch(ctx, taskID, func(u *ent.DolaVideoTaskUpdateOne) *ent.DolaVideoTaskUpdateOne {
@@ -153,6 +139,31 @@ func (r *DolaVideoRepository) MarkBilled(ctx context.Context, taskID string) err
 	})
 }
 
+// MarkPolled 记录一次轮询尝试。
+// failed=true 时累加失败计数，否则清零（连续失败才算失败）。
+func (r *DolaVideoRepository) MarkPolled(ctx context.Context, taskID string, failed bool) error {
+	return r.patch(ctx, taskID, func(u *ent.DolaVideoTaskUpdateOne) *ent.DolaVideoTaskUpdateOne {
+		u = u.SetLastPolledAt(time.Now())
+
+		if failed {
+			return u.AddPollFailures(1)
+		}
+
+		return u.SetPollFailures(0)
+	})
+}
+
+// ReassignAccount 把任务改绑到另一个账号。
+//
+// 必须在失败转移时调用：提交时先按候选池头号落库，但真正建会话的可能是
+// 另一个号。不改绑的话，轮询会用错账号的 cookie 去查会话，任务永远卡在
+// in_progress。
+func (r *DolaVideoRepository) ReassignAccount(ctx context.Context, taskID string, accountID int64) error {
+	return r.patch(ctx, taskID, func(u *ent.DolaVideoTaskUpdateOne) *ent.DolaVideoTaskUpdateOne {
+		return u.SetAccountID(accountID)
+	})
+}
+
 // patch 统一的单行更新封装。
 //
 // 先 Query 再 UpdateOneID：Update().Where() 在 affected rows = 0 时不报错，
@@ -184,25 +195,34 @@ func (r *DolaVideoRepository) patch(
 //
 // 口径：conversation_id 非空即算已消耗。只统计当天创建的任务，
 // 跨天任务不回头占用新一天的额度（与上游「每日重置」一致）。
+//
+// 用 GroupBy + Count 而不是把行全捞回内存：一天的 dola 任务量不大，
+// 但没必要把每一行的模型名都搬回进程。
 func (r *DolaVideoRepository) DolaDailyUsageCounts(ctx context.Context, accountID int64, day string) (map[string]int, error) {
 	start, end := dolaDayRange(day)
 
-	rows, err := r.client.DolaVideoTask.Query().
+	var rows []struct {
+		UpstreamModel string `json:"upstream_model"`
+		Count         int    `json:"count"`
+	}
+
+	err := r.client.DolaVideoTask.Query().
 		Where(
 			dolavideotask.AccountIDEQ(accountID),
 			dolavideotask.CreatedAtGTE(start),
 			dolavideotask.CreatedAtLT(end),
 			dolavideotask.ConversationIDNotNil(),
 		).
-		Select(dolavideotask.FieldUpstreamModel).
-		Strings(ctx)
+		GroupBy(dolavideotask.FieldUpstreamModel).
+		Aggregate(ent.Count()).
+		Scan(ctx, &rows)
 	if err != nil {
 		return nil, fmt.Errorf("dola: 统计每日额度失败: %w", err)
 	}
 
 	counts := make(map[string]int, len(rows))
-	for _, model := range rows {
-		counts[model]++
+	for _, row := range rows {
+		counts[row.UpstreamModel] = row.Count
 	}
 
 	return counts, nil
@@ -234,6 +254,8 @@ func dolaTaskRecord(row *ent.DolaVideoTask) service.DolaVideoTaskRecord {
 		OutputDuration:  row.OutputDuration,
 		RemainingQuota:  row.RemainingQuota,
 		Billed:          row.Billed,
+		PollFailures:    row.PollFailures,
+		LastPolledAt:    row.LastPolledAt,
 		CreatedAt:       row.CreatedAt,
 		CompletedAt:     row.CompletedAt,
 	}

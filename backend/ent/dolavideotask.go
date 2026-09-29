@@ -57,6 +57,10 @@ type DolaVideoTask struct {
 	RemainingQuota int `json:"remaining_quota,omitempty"`
 	// LastErrorMessage holds the value of the "last_error_message" field.
 	LastErrorMessage *string `json:"last_error_message,omitempty"`
+	// LastPolledAt holds the value of the "last_polled_at" field.
+	LastPolledAt *time.Time `json:"last_polled_at,omitempty"`
+	// PollFailures holds the value of the "poll_failures" field.
+	PollFailures int `json:"poll_failures,omitempty"`
 	// Billed holds the value of the "billed" field.
 	Billed bool `json:"billed,omitempty"`
 	// BilledAt holds the value of the "billed_at" field.
@@ -81,11 +85,11 @@ func (*DolaVideoTask) scanValues(columns []string) ([]any, error) {
 			values[i] = new(sql.NullBool)
 		case dolavideotask.FieldOutputDuration:
 			values[i] = new(sql.NullFloat64)
-		case dolavideotask.FieldID, dolavideotask.FieldUserID, dolavideotask.FieldAPIKeyID, dolavideotask.FieldAccountID, dolavideotask.FieldGroupID, dolavideotask.FieldDurationSeconds, dolavideotask.FieldWidth, dolavideotask.FieldHeight, dolavideotask.FieldRemainingQuota:
+		case dolavideotask.FieldID, dolavideotask.FieldUserID, dolavideotask.FieldAPIKeyID, dolavideotask.FieldAccountID, dolavideotask.FieldGroupID, dolavideotask.FieldDurationSeconds, dolavideotask.FieldWidth, dolavideotask.FieldHeight, dolavideotask.FieldRemainingQuota, dolavideotask.FieldPollFailures:
 			values[i] = new(sql.NullInt64)
 		case dolavideotask.FieldTaskID, dolavideotask.FieldModel, dolavideotask.FieldUpstreamModel, dolavideotask.FieldPrompt, dolavideotask.FieldRatio, dolavideotask.FieldStatus, dolavideotask.FieldConversationID, dolavideotask.FieldVideoURL, dolavideotask.FieldVid, dolavideotask.FieldSize, dolavideotask.FieldLastErrorMessage:
 			values[i] = new(sql.NullString)
-		case dolavideotask.FieldBilledAt, dolavideotask.FieldUserDeletedAt, dolavideotask.FieldCreatedAt, dolavideotask.FieldUpdatedAt, dolavideotask.FieldCompletedAt:
+		case dolavideotask.FieldLastPolledAt, dolavideotask.FieldBilledAt, dolavideotask.FieldUserDeletedAt, dolavideotask.FieldCreatedAt, dolavideotask.FieldUpdatedAt, dolavideotask.FieldCompletedAt:
 			values[i] = new(sql.NullTime)
 		default:
 			values[i] = new(sql.UnknownType)
@@ -234,6 +238,19 @@ func (_m *DolaVideoTask) assignValues(columns []string, values []any) error {
 				_m.LastErrorMessage = new(string)
 				*_m.LastErrorMessage = value.String
 			}
+		case dolavideotask.FieldLastPolledAt:
+			if value, ok := values[i].(*sql.NullTime); !ok {
+				return fmt.Errorf("unexpected type %T for field last_polled_at", values[i])
+			} else if value.Valid {
+				_m.LastPolledAt = new(time.Time)
+				*_m.LastPolledAt = value.Time
+			}
+		case dolavideotask.FieldPollFailures:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field poll_failures", values[i])
+			} else if value.Valid {
+				_m.PollFailures = int(value.Int64)
+			}
 		case dolavideotask.FieldBilled:
 			if value, ok := values[i].(*sql.NullBool); !ok {
 				return fmt.Errorf("unexpected type %T for field billed", values[i])
@@ -380,6 +397,14 @@ func (_m *DolaVideoTask) String() string {
 		builder.WriteString("last_error_message=")
 		builder.WriteString(*v)
 	}
+	builder.WriteString(", ")
+	if v := _m.LastPolledAt; v != nil {
+		builder.WriteString("last_polled_at=")
+		builder.WriteString(v.Format(time.ANSIC))
+	}
+	builder.WriteString(", ")
+	builder.WriteString("poll_failures=")
+	builder.WriteString(fmt.Sprintf("%v", _m.PollFailures))
 	builder.WriteString(", ")
 	builder.WriteString("billed=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Billed))

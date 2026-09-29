@@ -47,18 +47,18 @@ type GatewayHandler struct {
 	billingCacheService       *service.BillingCacheService
 	usageService              *service.UsageService
 	// modelTiers 读模型档位配置（/v1/models 需要附带可配参数）。
-	modelTiers *service.ModelTiersService
-	apiKeyService             *service.APIKeyService
-	usageRecordWorkerPool     *service.UsageRecordWorkerPool
-	errorPassthroughService   *service.ErrorPassthroughService
-	contentModerationService  *service.ContentModerationService
-	securityAuditCoordinator  *securityaudit.Coordinator
-	concurrencyHelper         *ConcurrencyHelper
-	userMsgQueueHelper        *UserMsgQueueHelper
-	maxAccountSwitches        int
-	maxAccountSwitchesGemini  int
-	cfg                       *config.Config
-	settingService            *service.SettingService
+	modelTiers               *service.ModelTiersService
+	apiKeyService            *service.APIKeyService
+	usageRecordWorkerPool    *service.UsageRecordWorkerPool
+	errorPassthroughService  *service.ErrorPassthroughService
+	contentModerationService *service.ContentModerationService
+	securityAuditCoordinator *securityaudit.Coordinator
+	concurrencyHelper        *ConcurrencyHelper
+	userMsgQueueHelper       *UserMsgQueueHelper
+	maxAccountSwitches       int
+	maxAccountSwitchesGemini int
+	cfg                      *config.Config
+	settingService           *service.SettingService
 }
 
 // NewGatewayHandler creates a new GatewayHandler
@@ -1306,7 +1306,7 @@ type dolaModelListItem struct {
 	Type        string `json:"type"`
 	DisplayName string `json:"display_name"`
 	// UpstreamModel 是上游模型键，排查问题时对账用。
-	UpstreamModel    string            `json:"upstream_model"`
+	UpstreamModel     string             `json:"upstream_model"`
 	ModelCapabilities service.ModelTiers `json:"model_capabilities"`
 }
 

@@ -6,6 +6,7 @@ import (
 	"encoding/base32"
 	"errors"
 	"fmt"
+	"io"
 	"log/slog"
 	"strconv"
 	"strings"
@@ -43,11 +44,14 @@ const dolaSubmitTimeout = 900 * time.Second
 type DolaVideoStore interface {
 	CreateTask(ctx context.Context, input DolaVideoTaskInput) (DolaVideoTaskRecord, error)
 	GetTask(ctx context.Context, taskID string) (DolaVideoTaskRecord, error)
-	// TaskGroupID 返回任务提交时的分组，nil 表示当时走的是平台级账号池。
-	TaskGroupID(ctx context.Context, taskID string) (*int64, error)
 	MarkInProgress(ctx context.Context, taskID string, conversationID string) error
+	// ReassignAccount 在失败转移后把任务改绑到真正建会话的账号。
+	ReassignAccount(ctx context.Context, taskID string, accountID int64) error
 	MarkCompleted(ctx context.Context, taskID string, result *dola.VideoResult, remainingQuota int) error
 	MarkFailed(ctx context.Context, taskID string, message string) error
+	// MarkPolled 记录一次轮询尝试（写 last_polled_at 并累加 poll_failures），
+	// 供 GetTask 做节流与失败上限判定。
+	MarkPolled(ctx context.Context, taskID string, failed bool) error
 	MarkBilled(ctx context.Context, taskID string) error
 
 	// 每日额度统计端口
@@ -58,6 +62,12 @@ type DolaVideoStore interface {
 // DolaVideoAccountPool 是 dola 账号候选池端口。
 type DolaVideoAccountPool interface {
 	ListDolaAccountsForGroup(ctx context.Context, groupID *int64) ([]Account, error)
+	// GetAccountByID 按 ID 直查账号（不做可调度性过滤）。
+	//
+	// 轮询阶段必须用这个而不是 ListSchedulable*：提交时账号可调度，
+	// 几分钟后可能已进入临时不可调度 / 限流 / 过载窗口。用可调度列表找回
+	// 会漏号，让一个正常出片中的任务被观测成 503。
+	GetAccountByID(ctx context.Context, accountID int64) (Account, error)
 }
 
 // DolaVideoTaskInput 是落库所需的全部字段。
@@ -93,16 +103,20 @@ type DolaVideoTaskRecord struct {
 	RemainingQuota   int
 	LastErrorMessage string
 	Billed           bool
-	CreatedAt        time.Time
-	CompletedAt      *time.Time
+	// LastPolledAt 是上次向上游发起轮询的时刻（nil = 从未轮询过）。
+	LastPolledAt *time.Time
+	// PollFailures 是连续轮询失败次数。
+	PollFailures int
+	CreatedAt    time.Time
+	CompletedAt  *time.Time
 }
 
 // DolaVideoService 承载 dola 视频的提交与轮询。
 type DolaVideoService struct {
 	store DolaVideoStore
 	pool  DolaVideoAccountPool
-	// platformProxy 是平台级代理（未单独给账号配代理时用），惰性解析。
-	// dola 需海外出口，平台级配置能避免每个账号重复填。
+	// platformProxy 是平台级代理的静态快照（仅测试/无 settings 场景用），
+	// 生产路径由 resolveProxy 惰性读取。
 	platformProxy string
 	// resolveProxy 惰性读取平台代理，由 wire 注入（依赖 settings 表）。
 	resolveProxy func(ctx context.Context) string
@@ -117,13 +131,12 @@ func newDolaClient() *dola.Client {
 
 // NewDolaVideoService 构造 dola 视频服务。
 //
-// platformProxy 来自 dola 平台全局配置，账号级 proxy_url 优先级更高。
-func NewDolaVideoService(store DolaVideoStore, pool DolaVideoAccountPool, platformProxy string) *DolaVideoService {
+// 平台代理走 resolveProxy 惰性读取（由 wire 注入），不在这里传值。
+func NewDolaVideoService(store DolaVideoStore, pool DolaVideoAccountPool) *DolaVideoService {
 	return &DolaVideoService{
-		store:         store,
-		pool:          pool,
-		platformProxy: platformProxy,
-		newClient:     newDolaClient,
+		store:     store,
+		pool:      pool,
+		newClient: newDolaClient,
 	}
 }
 
@@ -202,11 +215,24 @@ func (s *DolaVideoService) Submit(ctx context.Context, in SubmitInput) (DolaVide
 		return DolaVideoTaskRecord{}, fmt.Errorf("dola: 创建任务失败: %w", err)
 	}
 
-	convID, remaining, err := s.submitWithFailover(ctx, available, in, upstreamModel, duration, ratio)
+	convID, remaining, usedIdx, err := s.submitWithFailover(ctx, available, in, upstreamModel, duration, ratio)
 	if err != nil {
 		_ = s.store.MarkFailed(ctx, taskID, err.Error())
 
 		return record, err
+	}
+
+	// 失败转移后必须改绑：真正建会话的是 available[usedIdx]，而不是落库时
+	// 写死的 available[0]。不改绑的话，轮询会用错账号的 cookie 去查会话，
+	// 任务永远卡在 in_progress（且额度也记错了账号）。
+	usedAccountID := available[usedIdx].ID
+	if usedAccountID != record.AccountID {
+		if rebindErr := s.store.ReassignAccount(ctx, taskID, usedAccountID); rebindErr != nil {
+			_ = s.store.MarkFailed(ctx, taskID, rebindErr.Error())
+
+			return record, rebindErr
+		}
+		record.AccountID = usedAccountID
 	}
 
 	if err := s.store.MarkInProgress(ctx, taskID, convID); err != nil {
@@ -217,7 +243,7 @@ func (s *DolaVideoService) Submit(ctx context.Context, in SubmitInput) (DolaVide
 
 	// 占用额度放在 MarkInProgress 之后：只有真正建了会话才算消耗。
 	// 放在前面会在提交失败时白白吃掉一次免费机会。
-	if recErr := s.store.RecordDolaDailyUsage(ctx, available[0].ID, upstreamModel, dolaUsageDay(time.Now())); recErr != nil {
+	if recErr := s.store.RecordDolaDailyUsage(ctx, usedAccountID, upstreamModel, dolaUsageDay(time.Now())); recErr != nil {
 		slog.Warn("dola: 记录每日额度失败", "task_id", taskID, "err", recErr)
 	}
 
@@ -228,7 +254,10 @@ func (s *DolaVideoService) Submit(ctx context.Context, in SubmitInput) (DolaVide
 	return record, nil
 }
 
-// submitWithFailover 依次尝试候选账号，返回第一个成功的会话 id。
+// submitWithFailover 依次尝试候选账号，返回第一个成功的会话 id 与其在候选列表中的下标。
+//
+// 必须回传下标：真正消耗额度的是那个成功账号，后续的任务改绑与额度记账
+// 都要用它，不能想当然地认为就是候选列表的第一个。
 func (s *DolaVideoService) submitWithFailover(
 	ctx context.Context,
 	candidates []Account,
@@ -236,7 +265,7 @@ func (s *DolaVideoService) submitWithFailover(
 	upstreamModel string,
 	duration int,
 	ratio string,
-) (string, int, error) {
+) (string, int, int, error) {
 	var lastErr error
 
 	for i := range candidates {
@@ -261,7 +290,7 @@ func (s *DolaVideoService) submitWithFailover(
 		convID, remaining, err := s.clientForAccount(ctx, acc).SubmitVideo(submitCtx, req)
 		cancel()
 		if err == nil {
-			return convID, remaining, nil
+			return convID, remaining, i, nil
 		}
 
 		lastErr = err
@@ -273,7 +302,7 @@ func (s *DolaVideoService) submitWithFailover(
 		lastErr = ErrDolaAccountNotReady
 	}
 
-	return "", -1, lastErr
+	return "", -1, 0, lastErr
 }
 
 // clientForAccount 按账号代理配置生成 client。
@@ -334,14 +363,25 @@ func dolaAccountReady(acc *Account) bool {
 	return deviceOK
 }
 
-// normalizeDolaRatio 归一画幅，非法/缺省一律回落 16:9。
-// 上游对画幅敏感且没有可读的错误文案，故静默兜底而不是透传非法值。
+// normalizeDolaRatio 归一画幅，缺省回落 16:9。
+//
+// 只处理「没传」；传了非法值不应该走到这里 —— handler 会先拦并返回 400，
+// 否则用户拿到的是「静默改掉的画幅」，还不知道发生了什么。
 func normalizeDolaRatio(ratio string) string {
+	if ratio == "" {
+		return "16:9"
+	}
+
+	return ratio
+}
+
+// IsDolaRatio 判断画幅是否在 dola 支持的集合内。
+func IsDolaRatio(ratio string) bool {
 	switch ratio {
 	case "16:9", "9:16", "1:1":
-		return ratio
+		return true
 	default:
-		return "16:9"
+		return false
 	}
 }
 
@@ -357,6 +397,16 @@ func normalizeDolaDuration(duration int, model string) int {
 
 	return duration
 }
+
+// dolaPollMinInterval 是两次上游轮询之间的最小间隔。
+// 与 provider 层的 pollInterval(6s) 对齐：再密也不会拿到新数据，纯浪费。
+const dolaPollMinInterval = 6 * time.Second
+
+// dolaMaxPollFailures 是连续轮询失败多少次后强制终结任务。
+//
+// 必要性：上游把「风控 cookie」也归成临时错误（710022002），这类错误
+// 永不自愈。没有这个上限，任务会永远停在 in_progress，客户端永远等不到终态。
+const dolaMaxPollFailures = 8
 
 // GetTask 读取任务、校验归属，并在未完成时顺带推进一次轮询。
 func (s *DolaVideoService) GetTask(ctx context.Context, taskID string, userID int64) (DolaVideoTaskRecord, error) {
@@ -374,21 +424,36 @@ func (s *DolaVideoService) GetTask(ctx context.Context, taskID string, userID in
 		return record, nil
 	}
 
+	// 节流：距上次轮询不足最小间隔就直接返回库里的快照。
+	// 客户端往往按秒级轮询，不节流会把上游打成几百次 /im/chain/single。
+	if record.LastPolledAt != nil && time.Since(*record.LastPolledAt) < dolaPollMinInterval {
+		return record, nil
+	}
+
 	updated, pollErr := s.pollTask(ctx, &record)
 	if pollErr != nil {
-		if !dola.IsTerminalPollError(pollErr) {
-			// 偶发错误不终结任务：保持 in_progress，让客户端下次再来试。
-			return record, nil
-		}
+		failures := record.PollFailures + 1
+		_ = s.store.MarkPolled(ctx, taskID, true)
 
-		if failErr := s.store.MarkFailed(ctx, taskID, pollErr.Error()); failErr != nil {
-			slog.Warn("dola: 标记任务失败出错", "task_id", taskID, "err", failErr)
-		}
+		// 终态错误立即终结；连续失败达上限也终结，否则风控类错误会永久挂起。
+		if dola.IsTerminalPollError(pollErr) || failures >= dolaMaxPollFailures {
+			message := pollErr.Error()
+			if !dola.IsTerminalPollError(pollErr) {
+				message = fmt.Sprintf("连续 %d 次轮询失败，最后一次：%s", failures, message)
+			}
+			if failErr := s.store.MarkFailed(ctx, taskID, message); failErr != nil {
+				slog.Warn("dola: 标记任务失败出错", "task_id", taskID, "err", failErr)
+			}
 
-		record.Status = DolaVideoStatusFailed
-		record.LastErrorMessage = pollErr.Error()
+			record.Status = DolaVideoStatusFailed
+			record.LastErrorMessage = message
+		}
 
 		return record, nil
+	}
+
+	if markErr := s.store.MarkPolled(ctx, taskID, false); markErr != nil {
+		slog.Warn("dola: 记录轮询时刻失败", "task_id", taskID, "err", markErr)
 	}
 
 	if updated != nil {
@@ -407,7 +472,7 @@ func (s *DolaVideoService) pollTask(ctx context.Context, record *DolaVideoTaskRe
 		return nil, fmt.Errorf("%w: 任务未记录账号", ErrDolaTaskNotFound)
 	}
 
-	acc, err := s.findDolaAccountByID(ctx, record.TaskID, record.AccountID)
+	acc, err := s.findDolaAccountByID(ctx, record.AccountID)
 	if err != nil {
 		return nil, err
 	}
@@ -451,50 +516,53 @@ func (s *DolaVideoService) pollTask(ctx context.Context, record *DolaVideoTaskRe
 // findDolaAccountByID 找回提交时的那个账号。
 //
 // 必须拿回**同一个**账号：换号会拿不到原会话的产物。
-// 任务可能被提交到「分组池」或「平台池」任一范围，因此两处都要找。
-func (s *DolaVideoService) findDolaAccountByID(ctx context.Context, taskID string, accountID int64) (Account, error) {
-	scopes := []*int64{nil}
-
-	groupID, err := s.store.TaskGroupID(ctx, taskID)
-	if err == nil && groupID != nil {
-		scopes = append(scopes, groupID)
+// 用 GetAccountByID 直查而不是扫可调度池：提交时账号可调度，几分钟后可能
+// 已进入临时不可调度 / 限流 / 过载窗口，扫池会漏号。
+func (s *DolaVideoService) findDolaAccountByID(_ context.Context, accountID int64) (Account, error) {
+	acc, err := s.pool.GetAccountByID(context.Background(), accountID)
+	if err != nil {
+		return Account{}, fmt.Errorf("%w: account=%d 不可用: %s", ErrDolaAccountNotReady, accountID, err)
 	}
 
-	for _, scope := range scopes {
-		candidates, listErr := s.pool.ListDolaAccountsForGroup(ctx, scope)
-		if listErr != nil {
-			continue
-		}
-
-		for i := range candidates {
-			if candidates[i].ID == accountID {
-				return candidates[i], nil
-			}
-		}
+	if !acc.IsDola() {
+		return Account{}, fmt.Errorf("%w: account=%d 不是 dola 账号", ErrDolaAccountNotReady, accountID)
 	}
 
-	return Account{}, fmt.Errorf("%w: account=%d 已从池中移除", ErrDolaAccountNotReady, accountID)
+	return acc, nil
 }
 
-// OpenVideoStream 返回任务产物的可下载地址。
+// OpenVideoStream 打开任务产物的上游流。
 //
-// dola 产物是带签名的直链（不校验 cookie），handler 直接 302 跳上游，
-// 由客户端自行下载，避免在 sub2api 侧中转大文件。
-func (s *DolaVideoService) OpenVideoStream(ctx context.Context, taskID string, userID int64) (string, error) {
+// 签名直链**不返回给调用方**：它一旦进 Location 头就会泄露到浏览器历史、
+// 代理日志与 Referer 里，而该链接不校验 cookie，等于把视频公开分享。
+// 调用方必须流式转发。
+func (s *DolaVideoService) OpenVideoStream(ctx context.Context, taskID string, userID int64) (io.ReadCloser, string, error) {
 	record, err := s.GetTask(ctx, taskID, userID)
 	if err != nil {
-		return "", err
+		return nil, "", err
 	}
 
 	if record.Status != DolaVideoStatusCompleted {
-		return "", fmt.Errorf("dola: 任务尚未完成（当前 %s）", record.Status)
+		return nil, "", fmt.Errorf("dola: 任务尚未完成（当前 %s）", record.Status)
 	}
 
 	if record.VideoURL == "" {
-		return "", fmt.Errorf("%w: 任务没有产物地址", ErrDolaTaskNotFound)
+		return nil, "", fmt.Errorf("%w: 任务没有产物地址", ErrDolaTaskNotFound)
 	}
 
-	return record.VideoURL, nil
+	// 下载必须走提交时那个账号的代理：dola 的产物直链虽然不校验 cookie，
+	// 但同一出口 IP 才能稳定拉到（换 IP 可能被 CDN 拒绝）。
+	acc, err := s.findDolaAccountByID(ctx, record.AccountID)
+	if err != nil {
+		return nil, "", err
+	}
+
+	stream, contentType, err := s.clientForAccount(ctx, &acc).OpenVideoStream(ctx, record.VideoURL)
+	if err != nil {
+		return nil, "", err
+	}
+
+	return stream, contentType, nil
 }
 
 // MarkBilled 标记任务已结算，防止客户端重复观测 content 时二次计费。

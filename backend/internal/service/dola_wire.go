@@ -24,7 +24,7 @@ const dolaProxyCacheTTL = 60 * time.Second
 // 平台代理做成惰性读取 + 短缓存：构造函数里读一次会让「启动时数据库还没就绪」
 // 直接 panic，而这里读失败只会退化成直连（并在日志里告警）。
 func ProvideDolaVideoService(store DolaVideoStore, pool DolaVideoAccountPool, settings SettingRepository) *DolaVideoService {
-	svc := NewDolaVideoService(store, pool, "")
+	svc := NewDolaVideoService(store, pool)
 
 	var (
 		mu       sync.Mutex
@@ -32,7 +32,6 @@ func ProvideDolaVideoService(store DolaVideoStore, pool DolaVideoAccountPool, se
 		cachedAt time.Time
 	)
 
-	svc.platformProxy = ""
 	svc.resolveProxy = func(ctx context.Context) string {
 		mu.Lock()
 		defer mu.Unlock()

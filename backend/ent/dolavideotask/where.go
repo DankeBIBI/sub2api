@@ -154,6 +154,16 @@ func LastErrorMessage(v string) predicate.DolaVideoTask {
 	return predicate.DolaVideoTask(sql.FieldEQ(FieldLastErrorMessage, v))
 }
 
+// LastPolledAt applies equality check predicate on the "last_polled_at" field. It's identical to LastPolledAtEQ.
+func LastPolledAt(v time.Time) predicate.DolaVideoTask {
+	return predicate.DolaVideoTask(sql.FieldEQ(FieldLastPolledAt, v))
+}
+
+// PollFailures applies equality check predicate on the "poll_failures" field. It's identical to PollFailuresEQ.
+func PollFailures(v int) predicate.DolaVideoTask {
+	return predicate.DolaVideoTask(sql.FieldEQ(FieldPollFailures, v))
+}
+
 // Billed applies equality check predicate on the "billed" field. It's identical to BilledEQ.
 func Billed(v bool) predicate.DolaVideoTask {
 	return predicate.DolaVideoTask(sql.FieldEQ(FieldBilled, v))
@@ -1317,6 +1327,96 @@ func LastErrorMessageEqualFold(v string) predicate.DolaVideoTask {
 // LastErrorMessageContainsFold applies the ContainsFold predicate on the "last_error_message" field.
 func LastErrorMessageContainsFold(v string) predicate.DolaVideoTask {
 	return predicate.DolaVideoTask(sql.FieldContainsFold(FieldLastErrorMessage, v))
+}
+
+// LastPolledAtEQ applies the EQ predicate on the "last_polled_at" field.
+func LastPolledAtEQ(v time.Time) predicate.DolaVideoTask {
+	return predicate.DolaVideoTask(sql.FieldEQ(FieldLastPolledAt, v))
+}
+
+// LastPolledAtNEQ applies the NEQ predicate on the "last_polled_at" field.
+func LastPolledAtNEQ(v time.Time) predicate.DolaVideoTask {
+	return predicate.DolaVideoTask(sql.FieldNEQ(FieldLastPolledAt, v))
+}
+
+// LastPolledAtIn applies the In predicate on the "last_polled_at" field.
+func LastPolledAtIn(vs ...time.Time) predicate.DolaVideoTask {
+	return predicate.DolaVideoTask(sql.FieldIn(FieldLastPolledAt, vs...))
+}
+
+// LastPolledAtNotIn applies the NotIn predicate on the "last_polled_at" field.
+func LastPolledAtNotIn(vs ...time.Time) predicate.DolaVideoTask {
+	return predicate.DolaVideoTask(sql.FieldNotIn(FieldLastPolledAt, vs...))
+}
+
+// LastPolledAtGT applies the GT predicate on the "last_polled_at" field.
+func LastPolledAtGT(v time.Time) predicate.DolaVideoTask {
+	return predicate.DolaVideoTask(sql.FieldGT(FieldLastPolledAt, v))
+}
+
+// LastPolledAtGTE applies the GTE predicate on the "last_polled_at" field.
+func LastPolledAtGTE(v time.Time) predicate.DolaVideoTask {
+	return predicate.DolaVideoTask(sql.FieldGTE(FieldLastPolledAt, v))
+}
+
+// LastPolledAtLT applies the LT predicate on the "last_polled_at" field.
+func LastPolledAtLT(v time.Time) predicate.DolaVideoTask {
+	return predicate.DolaVideoTask(sql.FieldLT(FieldLastPolledAt, v))
+}
+
+// LastPolledAtLTE applies the LTE predicate on the "last_polled_at" field.
+func LastPolledAtLTE(v time.Time) predicate.DolaVideoTask {
+	return predicate.DolaVideoTask(sql.FieldLTE(FieldLastPolledAt, v))
+}
+
+// LastPolledAtIsNil applies the IsNil predicate on the "last_polled_at" field.
+func LastPolledAtIsNil() predicate.DolaVideoTask {
+	return predicate.DolaVideoTask(sql.FieldIsNull(FieldLastPolledAt))
+}
+
+// LastPolledAtNotNil applies the NotNil predicate on the "last_polled_at" field.
+func LastPolledAtNotNil() predicate.DolaVideoTask {
+	return predicate.DolaVideoTask(sql.FieldNotNull(FieldLastPolledAt))
+}
+
+// PollFailuresEQ applies the EQ predicate on the "poll_failures" field.
+func PollFailuresEQ(v int) predicate.DolaVideoTask {
+	return predicate.DolaVideoTask(sql.FieldEQ(FieldPollFailures, v))
+}
+
+// PollFailuresNEQ applies the NEQ predicate on the "poll_failures" field.
+func PollFailuresNEQ(v int) predicate.DolaVideoTask {
+	return predicate.DolaVideoTask(sql.FieldNEQ(FieldPollFailures, v))
+}
+
+// PollFailuresIn applies the In predicate on the "poll_failures" field.
+func PollFailuresIn(vs ...int) predicate.DolaVideoTask {
+	return predicate.DolaVideoTask(sql.FieldIn(FieldPollFailures, vs...))
+}
+
+// PollFailuresNotIn applies the NotIn predicate on the "poll_failures" field.
+func PollFailuresNotIn(vs ...int) predicate.DolaVideoTask {
+	return predicate.DolaVideoTask(sql.FieldNotIn(FieldPollFailures, vs...))
+}
+
+// PollFailuresGT applies the GT predicate on the "poll_failures" field.
+func PollFailuresGT(v int) predicate.DolaVideoTask {
+	return predicate.DolaVideoTask(sql.FieldGT(FieldPollFailures, v))
+}
+
+// PollFailuresGTE applies the GTE predicate on the "poll_failures" field.
+func PollFailuresGTE(v int) predicate.DolaVideoTask {
+	return predicate.DolaVideoTask(sql.FieldGTE(FieldPollFailures, v))
+}
+
+// PollFailuresLT applies the LT predicate on the "poll_failures" field.
+func PollFailuresLT(v int) predicate.DolaVideoTask {
+	return predicate.DolaVideoTask(sql.FieldLT(FieldPollFailures, v))
+}
+
+// PollFailuresLTE applies the LTE predicate on the "poll_failures" field.
+func PollFailuresLTE(v int) predicate.DolaVideoTask {
+	return predicate.DolaVideoTask(sql.FieldLTE(FieldPollFailures, v))
 }
 
 // BilledEQ applies the EQ predicate on the "billed" field.

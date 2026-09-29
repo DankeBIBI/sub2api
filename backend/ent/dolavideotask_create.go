@@ -270,6 +270,34 @@ func (_c *DolaVideoTaskCreate) SetNillableLastErrorMessage(v *string) *DolaVideo
 	return _c
 }
 
+// SetLastPolledAt sets the "last_polled_at" field.
+func (_c *DolaVideoTaskCreate) SetLastPolledAt(v time.Time) *DolaVideoTaskCreate {
+	_c.mutation.SetLastPolledAt(v)
+	return _c
+}
+
+// SetNillableLastPolledAt sets the "last_polled_at" field if the given value is not nil.
+func (_c *DolaVideoTaskCreate) SetNillableLastPolledAt(v *time.Time) *DolaVideoTaskCreate {
+	if v != nil {
+		_c.SetLastPolledAt(*v)
+	}
+	return _c
+}
+
+// SetPollFailures sets the "poll_failures" field.
+func (_c *DolaVideoTaskCreate) SetPollFailures(v int) *DolaVideoTaskCreate {
+	_c.mutation.SetPollFailures(v)
+	return _c
+}
+
+// SetNillablePollFailures sets the "poll_failures" field if the given value is not nil.
+func (_c *DolaVideoTaskCreate) SetNillablePollFailures(v *int) *DolaVideoTaskCreate {
+	if v != nil {
+		_c.SetPollFailures(*v)
+	}
+	return _c
+}
+
 // SetBilled sets the "billed" field.
 func (_c *DolaVideoTaskCreate) SetBilled(v bool) *DolaVideoTaskCreate {
 	_c.mutation.SetBilled(v)
@@ -429,6 +457,10 @@ func (_c *DolaVideoTaskCreate) defaults() {
 		v := dolavideotask.DefaultRemainingQuota
 		_c.mutation.SetRemainingQuota(v)
 	}
+	if _, ok := _c.mutation.PollFailures(); !ok {
+		v := dolavideotask.DefaultPollFailures
+		_c.mutation.SetPollFailures(v)
+	}
 	if _, ok := _c.mutation.Billed(); !ok {
 		v := dolavideotask.DefaultBilled
 		_c.mutation.SetBilled(v)
@@ -526,6 +558,9 @@ func (_c *DolaVideoTaskCreate) check() error {
 	}
 	if _, ok := _c.mutation.RemainingQuota(); !ok {
 		return &ValidationError{Name: "remaining_quota", err: errors.New(`ent: missing required field "DolaVideoTask.remaining_quota"`)}
+	}
+	if _, ok := _c.mutation.PollFailures(); !ok {
+		return &ValidationError{Name: "poll_failures", err: errors.New(`ent: missing required field "DolaVideoTask.poll_failures"`)}
 	}
 	if _, ok := _c.mutation.Billed(); !ok {
 		return &ValidationError{Name: "billed", err: errors.New(`ent: missing required field "DolaVideoTask.billed"`)}
@@ -643,6 +678,14 @@ func (_c *DolaVideoTaskCreate) createSpec() (*DolaVideoTask, *sqlgraph.CreateSpe
 		_spec.SetField(dolavideotask.FieldLastErrorMessage, field.TypeString, value)
 		_node.LastErrorMessage = &value
 	}
+	if value, ok := _c.mutation.LastPolledAt(); ok {
+		_spec.SetField(dolavideotask.FieldLastPolledAt, field.TypeTime, value)
+		_node.LastPolledAt = &value
+	}
+	if value, ok := _c.mutation.PollFailures(); ok {
+		_spec.SetField(dolavideotask.FieldPollFailures, field.TypeInt, value)
+		_node.PollFailures = value
+	}
 	if value, ok := _c.mutation.Billed(); ok {
 		_spec.SetField(dolavideotask.FieldBilled, field.TypeBool, value)
 		_node.Billed = value
@@ -758,6 +801,24 @@ func (u *DolaVideoTaskUpsert) AddAPIKeyID(v int64) *DolaVideoTaskUpsert {
 // ClearAPIKeyID clears the value of the "api_key_id" field.
 func (u *DolaVideoTaskUpsert) ClearAPIKeyID() *DolaVideoTaskUpsert {
 	u.SetNull(dolavideotask.FieldAPIKeyID)
+	return u
+}
+
+// SetAccountID sets the "account_id" field.
+func (u *DolaVideoTaskUpsert) SetAccountID(v int64) *DolaVideoTaskUpsert {
+	u.Set(dolavideotask.FieldAccountID, v)
+	return u
+}
+
+// UpdateAccountID sets the "account_id" field to the value that was provided on create.
+func (u *DolaVideoTaskUpsert) UpdateAccountID() *DolaVideoTaskUpsert {
+	u.SetExcluded(dolavideotask.FieldAccountID)
+	return u
+}
+
+// AddAccountID adds v to the "account_id" field.
+func (u *DolaVideoTaskUpsert) AddAccountID(v int64) *DolaVideoTaskUpsert {
+	u.Add(dolavideotask.FieldAccountID, v)
 	return u
 }
 
@@ -1019,6 +1080,42 @@ func (u *DolaVideoTaskUpsert) ClearLastErrorMessage() *DolaVideoTaskUpsert {
 	return u
 }
 
+// SetLastPolledAt sets the "last_polled_at" field.
+func (u *DolaVideoTaskUpsert) SetLastPolledAt(v time.Time) *DolaVideoTaskUpsert {
+	u.Set(dolavideotask.FieldLastPolledAt, v)
+	return u
+}
+
+// UpdateLastPolledAt sets the "last_polled_at" field to the value that was provided on create.
+func (u *DolaVideoTaskUpsert) UpdateLastPolledAt() *DolaVideoTaskUpsert {
+	u.SetExcluded(dolavideotask.FieldLastPolledAt)
+	return u
+}
+
+// ClearLastPolledAt clears the value of the "last_polled_at" field.
+func (u *DolaVideoTaskUpsert) ClearLastPolledAt() *DolaVideoTaskUpsert {
+	u.SetNull(dolavideotask.FieldLastPolledAt)
+	return u
+}
+
+// SetPollFailures sets the "poll_failures" field.
+func (u *DolaVideoTaskUpsert) SetPollFailures(v int) *DolaVideoTaskUpsert {
+	u.Set(dolavideotask.FieldPollFailures, v)
+	return u
+}
+
+// UpdatePollFailures sets the "poll_failures" field to the value that was provided on create.
+func (u *DolaVideoTaskUpsert) UpdatePollFailures() *DolaVideoTaskUpsert {
+	u.SetExcluded(dolavideotask.FieldPollFailures)
+	return u
+}
+
+// AddPollFailures adds v to the "poll_failures" field.
+func (u *DolaVideoTaskUpsert) AddPollFailures(v int) *DolaVideoTaskUpsert {
+	u.Add(dolavideotask.FieldPollFailures, v)
+	return u
+}
+
 // SetBilled sets the "billed" field.
 func (u *DolaVideoTaskUpsert) SetBilled(v bool) *DolaVideoTaskUpsert {
 	u.Set(dolavideotask.FieldBilled, v)
@@ -1111,9 +1208,6 @@ func (u *DolaVideoTaskUpsertOne) UpdateNewValues() *DolaVideoTaskUpsertOne {
 		if _, exists := u.create.mutation.TaskID(); exists {
 			s.SetIgnore(dolavideotask.FieldTaskID)
 		}
-		if _, exists := u.create.mutation.AccountID(); exists {
-			s.SetIgnore(dolavideotask.FieldAccountID)
-		}
 		if _, exists := u.create.mutation.CreatedAt(); exists {
 			s.SetIgnore(dolavideotask.FieldCreatedAt)
 		}
@@ -1194,6 +1288,27 @@ func (u *DolaVideoTaskUpsertOne) UpdateAPIKeyID() *DolaVideoTaskUpsertOne {
 func (u *DolaVideoTaskUpsertOne) ClearAPIKeyID() *DolaVideoTaskUpsertOne {
 	return u.Update(func(s *DolaVideoTaskUpsert) {
 		s.ClearAPIKeyID()
+	})
+}
+
+// SetAccountID sets the "account_id" field.
+func (u *DolaVideoTaskUpsertOne) SetAccountID(v int64) *DolaVideoTaskUpsertOne {
+	return u.Update(func(s *DolaVideoTaskUpsert) {
+		s.SetAccountID(v)
+	})
+}
+
+// AddAccountID adds v to the "account_id" field.
+func (u *DolaVideoTaskUpsertOne) AddAccountID(v int64) *DolaVideoTaskUpsertOne {
+	return u.Update(func(s *DolaVideoTaskUpsert) {
+		s.AddAccountID(v)
+	})
+}
+
+// UpdateAccountID sets the "account_id" field to the value that was provided on create.
+func (u *DolaVideoTaskUpsertOne) UpdateAccountID() *DolaVideoTaskUpsertOne {
+	return u.Update(func(s *DolaVideoTaskUpsert) {
+		s.UpdateAccountID()
 	})
 }
 
@@ -1498,6 +1613,48 @@ func (u *DolaVideoTaskUpsertOne) ClearLastErrorMessage() *DolaVideoTaskUpsertOne
 	})
 }
 
+// SetLastPolledAt sets the "last_polled_at" field.
+func (u *DolaVideoTaskUpsertOne) SetLastPolledAt(v time.Time) *DolaVideoTaskUpsertOne {
+	return u.Update(func(s *DolaVideoTaskUpsert) {
+		s.SetLastPolledAt(v)
+	})
+}
+
+// UpdateLastPolledAt sets the "last_polled_at" field to the value that was provided on create.
+func (u *DolaVideoTaskUpsertOne) UpdateLastPolledAt() *DolaVideoTaskUpsertOne {
+	return u.Update(func(s *DolaVideoTaskUpsert) {
+		s.UpdateLastPolledAt()
+	})
+}
+
+// ClearLastPolledAt clears the value of the "last_polled_at" field.
+func (u *DolaVideoTaskUpsertOne) ClearLastPolledAt() *DolaVideoTaskUpsertOne {
+	return u.Update(func(s *DolaVideoTaskUpsert) {
+		s.ClearLastPolledAt()
+	})
+}
+
+// SetPollFailures sets the "poll_failures" field.
+func (u *DolaVideoTaskUpsertOne) SetPollFailures(v int) *DolaVideoTaskUpsertOne {
+	return u.Update(func(s *DolaVideoTaskUpsert) {
+		s.SetPollFailures(v)
+	})
+}
+
+// AddPollFailures adds v to the "poll_failures" field.
+func (u *DolaVideoTaskUpsertOne) AddPollFailures(v int) *DolaVideoTaskUpsertOne {
+	return u.Update(func(s *DolaVideoTaskUpsert) {
+		s.AddPollFailures(v)
+	})
+}
+
+// UpdatePollFailures sets the "poll_failures" field to the value that was provided on create.
+func (u *DolaVideoTaskUpsertOne) UpdatePollFailures() *DolaVideoTaskUpsertOne {
+	return u.Update(func(s *DolaVideoTaskUpsert) {
+		s.UpdatePollFailures()
+	})
+}
+
 // SetBilled sets the "billed" field.
 func (u *DolaVideoTaskUpsertOne) SetBilled(v bool) *DolaVideoTaskUpsertOne {
 	return u.Update(func(s *DolaVideoTaskUpsert) {
@@ -1768,9 +1925,6 @@ func (u *DolaVideoTaskUpsertBulk) UpdateNewValues() *DolaVideoTaskUpsertBulk {
 			if _, exists := b.mutation.TaskID(); exists {
 				s.SetIgnore(dolavideotask.FieldTaskID)
 			}
-			if _, exists := b.mutation.AccountID(); exists {
-				s.SetIgnore(dolavideotask.FieldAccountID)
-			}
 			if _, exists := b.mutation.CreatedAt(); exists {
 				s.SetIgnore(dolavideotask.FieldCreatedAt)
 			}
@@ -1852,6 +2006,27 @@ func (u *DolaVideoTaskUpsertBulk) UpdateAPIKeyID() *DolaVideoTaskUpsertBulk {
 func (u *DolaVideoTaskUpsertBulk) ClearAPIKeyID() *DolaVideoTaskUpsertBulk {
 	return u.Update(func(s *DolaVideoTaskUpsert) {
 		s.ClearAPIKeyID()
+	})
+}
+
+// SetAccountID sets the "account_id" field.
+func (u *DolaVideoTaskUpsertBulk) SetAccountID(v int64) *DolaVideoTaskUpsertBulk {
+	return u.Update(func(s *DolaVideoTaskUpsert) {
+		s.SetAccountID(v)
+	})
+}
+
+// AddAccountID adds v to the "account_id" field.
+func (u *DolaVideoTaskUpsertBulk) AddAccountID(v int64) *DolaVideoTaskUpsertBulk {
+	return u.Update(func(s *DolaVideoTaskUpsert) {
+		s.AddAccountID(v)
+	})
+}
+
+// UpdateAccountID sets the "account_id" field to the value that was provided on create.
+func (u *DolaVideoTaskUpsertBulk) UpdateAccountID() *DolaVideoTaskUpsertBulk {
+	return u.Update(func(s *DolaVideoTaskUpsert) {
+		s.UpdateAccountID()
 	})
 }
 
@@ -2153,6 +2328,48 @@ func (u *DolaVideoTaskUpsertBulk) UpdateLastErrorMessage() *DolaVideoTaskUpsertB
 func (u *DolaVideoTaskUpsertBulk) ClearLastErrorMessage() *DolaVideoTaskUpsertBulk {
 	return u.Update(func(s *DolaVideoTaskUpsert) {
 		s.ClearLastErrorMessage()
+	})
+}
+
+// SetLastPolledAt sets the "last_polled_at" field.
+func (u *DolaVideoTaskUpsertBulk) SetLastPolledAt(v time.Time) *DolaVideoTaskUpsertBulk {
+	return u.Update(func(s *DolaVideoTaskUpsert) {
+		s.SetLastPolledAt(v)
+	})
+}
+
+// UpdateLastPolledAt sets the "last_polled_at" field to the value that was provided on create.
+func (u *DolaVideoTaskUpsertBulk) UpdateLastPolledAt() *DolaVideoTaskUpsertBulk {
+	return u.Update(func(s *DolaVideoTaskUpsert) {
+		s.UpdateLastPolledAt()
+	})
+}
+
+// ClearLastPolledAt clears the value of the "last_polled_at" field.
+func (u *DolaVideoTaskUpsertBulk) ClearLastPolledAt() *DolaVideoTaskUpsertBulk {
+	return u.Update(func(s *DolaVideoTaskUpsert) {
+		s.ClearLastPolledAt()
+	})
+}
+
+// SetPollFailures sets the "poll_failures" field.
+func (u *DolaVideoTaskUpsertBulk) SetPollFailures(v int) *DolaVideoTaskUpsertBulk {
+	return u.Update(func(s *DolaVideoTaskUpsert) {
+		s.SetPollFailures(v)
+	})
+}
+
+// AddPollFailures adds v to the "poll_failures" field.
+func (u *DolaVideoTaskUpsertBulk) AddPollFailures(v int) *DolaVideoTaskUpsertBulk {
+	return u.Update(func(s *DolaVideoTaskUpsert) {
+		s.AddPollFailures(v)
+	})
+}
+
+// UpdatePollFailures sets the "poll_failures" field to the value that was provided on create.
+func (u *DolaVideoTaskUpsertBulk) UpdatePollFailures() *DolaVideoTaskUpsertBulk {
+	return u.Update(func(s *DolaVideoTaskUpsert) {
+		s.UpdatePollFailures()
 	})
 }
 

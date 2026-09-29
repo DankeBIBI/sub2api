@@ -2,6 +2,7 @@ package repository
 
 import (
 	"context"
+	"errors"
 
 	"github.com/Wei-Shaw/sub2api/internal/service"
 )
@@ -20,6 +21,7 @@ func ProvideDolaVideoAccountPool(accounts service.AccountRepository) service.Dol
 	return &dolaAccountPoolAdapter{
 		listByGroupAndPlatform: accounts.ListSchedulableByGroupIDAndPlatform,
 		listByPlatform:         accounts.ListSchedulableByPlatform,
+		getByID:                accounts.GetByID,
 	}
 }
 
@@ -31,6 +33,25 @@ func ProvideDolaVideoAccountPool(accounts service.AccountRepository) service.Dol
 type dolaAccountPoolAdapter struct {
 	listByGroupAndPlatform func(ctx context.Context, groupID int64, platform string) ([]service.Account, error)
 	listByPlatform         func(ctx context.Context, platform string) ([]service.Account, error)
+	getByID                func(ctx context.Context, id int64) (*service.Account, error)
+}
+
+// GetAccountByID 按 ID 直查，不做任何可调度性过滤。
+//
+// 轮询阶段必须用它找回提交时的账号：提交时账号可调度，几分钟后可能已进入
+// 临时不可调度 / 限流 / 过载窗口，走 ListSchedulable* 会漏号，
+// 让正常出片中的任务被当成「账号已移除」而报错。
+func (p *dolaAccountPoolAdapter) GetAccountByID(ctx context.Context, accountID int64) (service.Account, error) {
+	acc, err := p.getByID(ctx, accountID)
+	if err != nil {
+		return service.Account{}, err
+	}
+
+	if acc == nil {
+		return service.Account{}, errors.New("dola: 账号不存在")
+	}
+
+	return *acc, nil
 }
 
 // ListDolaAccountsForGroup 返回指定范围内的 dola 账号。

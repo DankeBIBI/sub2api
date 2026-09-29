@@ -14,8 +14,8 @@ import (
 // 大家会并发把 4 次机会一次性打光，超额请求全部落到上游被拒，
 // 表现为「偶发 710022002 / 额度错误」，很难排查。
 var dolaDailyLimits = map[string]int{
-	dola.ModelSeedance:    DolaDailyLimitSeedance20,
-	dola.ModelSeedance25:  DolaDailyLimitSeedance25,
+	dola.ModelSeedance:   DolaDailyLimitSeedance20,
+	dola.ModelSeedance25: DolaDailyLimitSeedance25,
 }
 
 // dolaUsageDay 取 UTC 日期作为用量统计的自然日。
@@ -52,6 +52,10 @@ func (s dolaDailyQuotaState) quotaExceeded() bool {
 	return s.limit > 0 && s.used >= s.limit
 }
 
+// dolaQuotaQueryTimeout 是单次额度统计查询的上限。
+// 额度只是附加约束，不值得拖慢提交：查不动就当不限额。
+const dolaQuotaQueryTimeout = 2 * time.Second
+
 // loadDolaDailyQuota 读取账号当日对该模型的额度占用。
 //
 // 统计失败按「不限额」处理并把 used 记 0：宁可多提交一次让上游拒，
@@ -73,7 +77,11 @@ func loadDolaDailyQuota(
 		return state
 	}
 
-	counts, err := counter.DolaDailyUsageCounts(ctx, accountID, dolaUsageDay(now))
+	// 每个账号一次查询，加超时防止慢查询把整个提交链路拖死。
+	queryCtx, cancel := context.WithTimeout(ctx, dolaQuotaQueryTimeout)
+	defer cancel()
+
+	counts, err := counter.DolaDailyUsageCounts(queryCtx, accountID, dolaUsageDay(now))
 	if err != nil {
 		return state
 	}

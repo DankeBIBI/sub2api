@@ -7,10 +7,16 @@ import (
 	"sort"
 	"strings"
 	"sync"
+	"time"
 )
 
 // modelTiersSettingKey 是模型档位配置在 settings 表里的键。
 const modelTiersSettingKey = "gateway.model_tiers"
+
+// modelTiersCacheTTL 是档位配置的本地缓存时长。
+// 多副本部署下没有失效广播，只能靠 TTL：太长则改配置迟迟不生效，
+// 太短则 /v1/models 频繁打库。60s 是两者之间的常规取值。
+const modelTiersCacheTTL = 60 * time.Second
 
 // ModelTiers 描述一个模型对外允许的参数档位。
 //
@@ -46,17 +52,17 @@ const (
 // 上游一旦调整能力，这里不会自动跟随，请由管理员在后台校准。
 var builtinModelTiers = ModelTiersCatalog{
 	"dola-seedance-2.0": {
-		Ratios:            []string{"16:9", "9:16", "1:1"},
-		Resolutions:       []string{"720p"},
-		Durations:         []int{5, 10, 15, 30},
-		ReferenceMode:     ModelReferenceModeImage,
+		Ratios:             []string{"16:9", "9:16", "1:1"},
+		Resolutions:        []string{"720p"},
+		Durations:          []int{5, 10, 15, 30},
+		ReferenceMode:      ModelReferenceModeImage,
 		MaxReferenceImages: 1,
 	},
 	"dola-seedance-2.5": {
-		Ratios:            []string{"16:9", "9:16", "1:1"},
-		Resolutions:       []string{"720p"},
-		Durations:         []int{5, 10, 15, 30},
-		ReferenceMode:     ModelReferenceModeImage,
+		Ratios:             []string{"16:9", "9:16", "1:1"},
+		Resolutions:        []string{"720p"},
+		Durations:          []int{5, 10, 15, 30},
+		ReferenceMode:      ModelReferenceModeImage,
 		MaxReferenceImages: 1,
 	},
 }
@@ -84,9 +90,11 @@ func (t ModelTiers) clone() ModelTiers {
 // ModelTiersService 读写模型档位配置。
 type ModelTiersService struct {
 	settings SettingRepository
-	// cacheMu 保护 cached：/v1/models 是高频只读接口，不能每次都打 settings 表。
+	// cacheMu 保护下面的缓存字段：/v1/models 是高频只读接口，不能每次都打 settings 表。
 	cacheMu sync.RWMutex
 	cached  ModelTiersCatalog
+	// loadedAt 是上次成功读库的时刻，用于 TTL 判定。
+	loadedAt time.Time
 	// loaded 区分「还没读过」与「读到的是空目录」两种状态。
 	loaded bool
 }
@@ -105,7 +113,9 @@ func NewModelTiersService(settings SettingRepository) *ModelTiersService {
 // 配置读不出来不该让整个 /v1/models 挂掉。
 func (s *ModelTiersService) GetCatalog(ctx context.Context) ModelTiersCatalog {
 	s.cacheMu.RLock()
-	if s.loaded {
+	// TTL 失效而不是永久缓存：多副本部署下管理员改配置后，其它实例
+	// 必须能在 1 分钟内看到新值，不能只能靠重启生效。
+	if s.loaded && time.Since(s.loadedAt) < modelTiersCacheTTL {
 		catalog := s.cached
 		s.cacheMu.RUnlock()
 
@@ -117,8 +127,17 @@ func (s *ModelTiersService) GetCatalog(ctx context.Context) ModelTiersCatalog {
 
 	raw, err := s.settings.GetValue(ctx, modelTiersSettingKey)
 	if err != nil {
+		// 读失败**不置 loaded**：否则 DB 抖动一次会让该进程终身使用内置档位。
+		// 保持未加载状态让下次请求重试。
 		slog.Warn("model_tiers: 读取配置失败，回落内置档位", "err", err)
-		s.storeCache(catalog)
+
+		s.cacheMu.RLock()
+		stale := s.cached
+		s.cacheMu.RUnlock()
+
+		if s.hasLoaded() {
+			return cloneCatalog(stale)
+		}
 
 		return cloneCatalog(catalog)
 	}
@@ -139,13 +158,22 @@ func (s *ModelTiersService) GetCatalog(ctx context.Context) ModelTiersCatalog {
 	return cloneCatalog(catalog)
 }
 
-// storeCache 写入内存缓存。
+// hasLoaded 判断是否已有可用缓存（避免读锁嵌套）。
+func (s *ModelTiersService) hasLoaded() bool {
+	s.cacheMu.RLock()
+	defer s.cacheMu.RUnlock()
+
+	return s.loaded
+}
+
+// storeCache 写入内存缓存并打上时间戳。
 func (s *ModelTiersService) storeCache(catalog ModelTiersCatalog) {
 	s.cacheMu.Lock()
 	defer s.cacheMu.Unlock()
 
 	s.cached = catalog
 	s.loaded = true
+	s.loadedAt = time.Now()
 }
 
 // GetTiers 返回单个模型的档位。
@@ -159,9 +187,9 @@ func (s *ModelTiersService) GetTiers(ctx context.Context, model string) ModelTie
 	}
 
 	return ModelTiers{
-		Ratios:            []string{"16:9", "9:16", "1:1"},
-		Durations:         []int{5, 10, 15, 30},
-		ReferenceMode:     ModelReferenceModeNone,
+		Ratios:             []string{"16:9", "9:16", "1:1"},
+		Durations:          []int{5, 10, 15, 30},
+		ReferenceMode:      ModelReferenceModeNone,
 		MaxReferenceImages: 0,
 	}
 }

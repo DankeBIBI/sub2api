@@ -36,9 +36,12 @@ func (DolaVideoTask) Fields() []ent.Field {
 		field.String("task_id").MaxLen(64).Immutable(),
 		field.Int64("user_id"),
 		field.Int64("api_key_id").Optional().Nillable(),
-		// account_id 是提交时选中的 dola 账号；status/content 阶段必须复用
+		// account_id 是提交时真正建会话的 dola 账号；status/content 阶段必须复用
 		// 同一个账号的 cookie 与 device 去轮询，换号会拿不到原会话。
-		field.Int64("account_id").Immutable(),
+		//
+		// 注意不能加 Immutable：提交前先按候选池头号落库，失败转移后需要改绑到
+		// 真正成功的那个号（不改绑的话轮询必然失败）。
+		field.Int64("account_id"),
 		// group_id 冗余记录，用于按分组对账与限额。
 		field.Int64("group_id").Optional().Nillable(),
 
@@ -68,6 +71,13 @@ func (DolaVideoTask) Fields() []ent.Field {
 		field.Int("remaining_quota").Default(-1),
 
 		field.String("last_error_message").Optional().Nillable().SchemaType(map[string]string{dialect.Postgres: "text"}),
+		// last_polled_at 是上次向上游发起轮询的时刻，用于节流：
+		// dola 出片要 1-3 分钟（实测最长 562s），客户端若按 1s 轮询，
+		// 单任务会打出上百次 /im/chain/single。低于最小间隔直接读库返回。
+		field.Time("last_polled_at").Optional().Nillable().SchemaType(map[string]string{dialect.Postgres: "timestamptz"}),
+		// poll_failures 连续轮询失败次数。上游把风控也归成临时错误，
+		// 不计数的话风控 cookie 会让任务永远 in_progress。
+		field.Int("poll_failures").Default(0),
 		// billed 标记是否已结算，防止 content 端点重复观测时二次扣费。
 		field.Bool("billed").Default(false),
 		field.Time("billed_at").Optional().Nillable().SchemaType(map[string]string{dialect.Postgres: "timestamptz"}),
