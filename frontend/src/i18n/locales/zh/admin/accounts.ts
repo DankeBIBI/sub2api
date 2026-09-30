@@ -1062,25 +1062,28 @@ export default {
         regenerate: '生成设备指纹',
         regenerateHint: '重新生成会让上游看到「同一账号换了新设备」。只在首次录入或确认设备已失效时使用。',
         credentialsRequired: '请完整填写 Cookie 与四项设备指纹',
-        // ── 批量导入：多条 cookie = 多个账号 ──
+        // ── 批量导入：只贴 cookie，其余服务端自动 ──
+        importButtonLabel: '导入账号',
         importTitle: '导入 Dola 账号',
         importHint:
-          '粘贴多个号的 Cookie，**一条 = 一个账号**，逐条独立创建，坏的那条不拖累其他条。支持：一行一条、多行一条（浏览器折行）、Chrome 导出的 JSON 数组、带 Cookie: 前缀。设备指纹由服务端生成，导入后逐条做登录态探测。',
-        importCookieLabel: 'Cookie（可多条）',
+          '在 dola.com 登录后，把浏览器的 Cookie 请求头整行复制过来直接粘贴 —— 账号名、区域、代理、分组、设备指纹全部由服务端自动处理。一个号一条，粘几行就建几个账号，坏的那条不拖累其他条。',
         importCookiePlaceholder:
           '一行一条：\nsessionid=...; sid_guard=...; ...\nsessionid=...; sid_guard=...; ...',
+        importCookieHint:
+          '必填字段：sessionid、sid_guard、sessionid_ss、passport_auth_status_ss、uid_tt_ss、odin_tt。缺 sessionid 或 sid_guard 的行会被跳过。支持一行一条、多行一条（浏览器折行）、JSON 数组。',
         detectedCount: '识别到 {count} 个账号',
-        invalidCount: '· {count} 条不是 Dola Cookie（将跳过）',
+        invalidCount: '· {count} 条缺少 sessionid / sid_guard（将跳过）',
         notDolaCookie: '缺少 sessionid 或 sid_guard',
-        nameLabel: '账号名',
-        cookieLabel: 'Cookie',
-        namePrefixLabel: '账号名前缀',
-        namePrefixPlaceholder: 'Dola',
-        namePrefixHint: '留空则默认为「Dola」。账号名会自动编号为 前缀-1、前缀-2……并自动避开已有重名。',
+        cookieLabel: 'Cookie（脱敏）',
+        autoNameLabel: '账号名：',
+        autoRegionLabel: '区域：',
+        autoGroupLabel: '分组：',
+        autoGroupHint: '自动沿用已有 Dola 账号所在分组',
+        autoDeviceLabel: '设备指纹：',
+        autoDeviceHint: '服务端自动生成',
         doImport: '开始导入',
         importing: '导入中…',
         importAgain: '继续导入',
-        groupRequired: '请至少选择一个分组（账号需在分组内才会被调度）',
         importSummary: '共 {total} 条 · 成功 {succeeded} · 失败 {failed}',
         importFailedOne: '第 {index} 条导入失败：{error}'
       },

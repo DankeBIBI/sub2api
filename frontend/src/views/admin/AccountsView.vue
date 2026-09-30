@@ -16,6 +16,19 @@
             @refresh="handleManualRefresh"
             @create="showCreate = true"
           >
+            <!-- Dola 批量导入：工具栏主按钮级，与 image2api 的「导入账号」同位。
+                 dola 只能靠浏览器登录态 cookie 建号，管理员粘贴即可，
+                 不需要先选平台再填表。 -->
+            <template #beforeCreate>
+              <button
+                class="btn btn-primary"
+                data-testid="open-dola-import"
+                @click="openDolaImport"
+              >
+                <Icon name="plus" size="sm" class="mr-1.5" />
+                {{ t('admin.accounts.dola.importButtonLabel') }}
+              </button>
+            </template>
             <template #after>
               <!-- Auto Refresh Dropdown -->
               <div class="relative" ref="autoRefreshDropdownRef">
@@ -99,12 +112,6 @@
                           <Icon name="upload" size="sm" />
                         </span>
                         <span class="flex-1 text-left">{{ t('admin.accounts.dataImport') }}</span>
-                      </button>
-                      <button class="account-tools-menu-item" data-testid="open-dola-import" @click="openDolaImport">
-                        <span class="account-tools-menu-icon bg-indigo-50 text-indigo-600 dark:bg-indigo-900/30 dark:text-indigo-300">
-                          <Icon name="upload" size="sm" />
-                        </span>
-                        <span class="flex-1 text-left">{{ t('admin.accounts.dola.importTitle') }}</span>
                       </button>
                       <button class="account-tools-menu-item" @click="openExportDataDialogFromMenu">
                         <span class="account-tools-menu-icon bg-violet-50 text-violet-600 dark:bg-violet-900/30 dark:text-violet-300">
@@ -461,7 +468,7 @@
     <ScheduledTestsPanel :show="showSchedulePanel" :account-id="scheduleAcc?.id ?? null" :model-options="scheduleModelOptions" @close="closeSchedulePanel" />
     <AccountActionMenu :show="menu.show" :account="menu.acc" :position="menu.pos" @close="menu.show = false" @test="handleTest" @stats="handleViewStats" @schedule="handleSchedule" @duplicate="handleDuplicateAccount" @reauth="handleReAuth" @refresh-token="handleRefresh" @recover-state="handleRecoverState" @reset-quota="handleResetQuota" @set-privacy="handleSetPrivacy" @create-spark-shadow="handleCreateSparkShadow" />
     <SyncFromCrsModal :show="showSync" @close="showSync = false" @synced="reload" />
-    <DolaImportModal :show="showDolaImport" :groups="groups" @close="showDolaImport = false" @imported="reload" />
+    <DolaImportModal :show="showDolaImport" @close="showDolaImport = false" @imported="reload" />
     <ImportDataModal :show="showImportData" @close="showImportData = false" @imported="handleDataImported" />
     <BulkEditAccountModal
       :show="showBulkEdit"
