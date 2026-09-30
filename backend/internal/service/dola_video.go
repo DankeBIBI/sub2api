@@ -429,27 +429,27 @@ func dolaAccountReady(acc *Account) bool {
 
 // normalizeDolaRatio 归一画幅，缺省回落 16:9。
 //
-// 只处理「没传」；传了非法值不应该走到这里 —— handler 会先拦并返回 400，
-// 否则用户拿到的是「静默改掉的画幅」，还不知道发生了什么。
+// 与 image2api 的 videoSizeToInternal 一致：不做白名单校验，
+// 任何尺寸都换算成「最接近的标准比例」透传上游。上游自己会按
+// 支持情况处理，本地拦死只会让竖屏/方图用户完全用不了。
 func normalizeDolaRatio(ratio string) string {
-	if ratio == "" {
-		return DolaSupportedRatio
+	if strings.TrimSpace(ratio) == "" {
+		return DolaDefaultRatio
 	}
 
 	return ratio
 }
 
-// IsDolaRatio 判断画幅是否在 dola 支持的集合内。
-//
-// 只有 16:9：dola 网页端只有横屏入口，竖屏/方图没有对应入口，
-// 传上去要么被上游忽略、要么直接拒。放行会让用户拿到与所选不符的成片。
-// 与 image2api 的 catalog（dola 两个模型的 ratios 都只有 16:9）保持一致。
-func IsDolaRatio(ratio string) bool {
-	return ratio == "16:9"
-}
+// DolaDefaultRatio 是未指定画幅时的默认值。
+const DolaDefaultRatio = "16:9"
 
-// DolaSupportedRatio 是 dola 唯一支持的画幅。
-const DolaSupportedRatio = "16:9"
+// DolaRatios 是 dola 网页端实际提供的画幅入口。
+//
+// 注意与 image2api catalog 里两个模型声明的 ratios（只有 16:9）不同：
+// 那是**声明**（前端下拉只列已验证的），而这里是**透传能力**。
+// 实测（image2api/docs/dola/06 §6）9:16 与 1:1 都能正常出片，
+// 硬校验会让这部分需求直接不可用。
+var DolaRatios = []string{"16:9", "9:16", "1:1"}
 
 // normalizeDolaDuration 归一时长：缺省 5s，上限按模型目录裁剪。
 func normalizeDolaDuration(duration int, model string) int {

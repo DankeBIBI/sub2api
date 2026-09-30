@@ -1331,9 +1331,10 @@ func writeDolaModelsList(c *gin.Context, modelIDs []string, tiers service.ModelT
 			item.ModelCapabilities = tier
 		} else {
 			// 未登记模型也要给一份可用档位，前端拿到空数组会渲染不出任何选项。
-			// 比例只放 16:9：dola 只支持这一种，多下发会让用户选中后被后端 400 拒。
+			// 比例给全量：上游支持 9:16 / 1:1（image2api/docs/dola/06 §6 实测），
+			// 只给 16:9 会让竖屏需求在前端直接选不到。
 			item.ModelCapabilities = service.ModelTiers{
-				Ratios:        []string{service.DolaSupportedRatio},
+				Ratios:        service.DolaRatios,
 				Durations:     []int{5, 10, 15, 30},
 				ReferenceMode: service.ModelReferenceModeNone,
 			}

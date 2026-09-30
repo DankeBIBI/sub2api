@@ -2,6 +2,7 @@ package handler
 
 import (
 	"errors"
+	"fmt"
 	"net/http"
 	"strconv"
 	"strings"
@@ -185,21 +186,13 @@ func (h *DolaVideoHandler) DolaVideoGeneration(c *gin.Context) {
 
 	duration := params.DurationSeconds
 
-	// 画幅：显式给了却解析不出来时必须报错，不能静默回落。
-	// 静默回落会让用户传 size=1024x768 却拿到 16:9 的成片，且无任何提示。
+	// 画幅：与 image2api 的 videoSizeToInternal + guessRatioWH 一致，
+	// 把任意 WxH 换算成「最接近的标准比例」透传上游，不做白名单拦截。
+	// 之前硬校验只放行 16:9，会让 size=720x1280（竖屏）直接 400，
+	// 而实测上游是支持 9:16 / 1:1 的（image2api/docs/dola/06 §6）。
+	// 解析不出来的尺寸回落空串，由 service 归一成 16:9。
 	rawSize := params.Size
-	ratio := ""
-	if rawSize != "" {
-		ratio = dolaRatioFromSize(rawSize)
-		if !service.IsDolaRatio(ratio) {
-			// 错误文案里的可选集合必须跟着 IsDolaRatio 走：
-			// 写死一份会与实际校验漂移，用户按提示重试仍然失败。
-			h.writeError(c, http.StatusBadRequest, "invalid_request_error",
-				"Unsupported size: "+rawSize+" (allowed: "+service.DolaSupportedRatio+")")
-
-			return
-		}
-	}
+	ratio := dolaRatioFromSize(rawSize)
 
 	// 提交前先卡计费资格：dola 走异步任务，等到出片才扣费会导致
 	// 「白生成一通才发现余额不够」，用户和上游都白耗资源。
@@ -396,32 +389,64 @@ func dolaVideoObject(record service.DolaVideoTaskRecord) gin.H {
 
 // dolaRatioFromSize 把 OpenAI 的 "1280x720" 形态翻译成 dola 的画幅比例。
 //
-// 解析不了就返回空串：normalizeDolaRatio 会回落 16:9。这里若自己猜一个比例，
-// 客户端传 "720x720" 之类非标准值时会被翻译成错误的画幅。
+// 与 image2api 的 videoSizeToInternal + guessRatioWH 逐行对齐：
+// 取最接近的标准比例，而不是校验白名单。1280x720 → 16:9、
+// 720x1280 → 9:16、1024x1024 → 1:1。
+//
+// 解析不了（空串 / 非 WxH / 零或负数）就返回空串，
+// service 层的 normalizeDolaRatio 会回落到 16:9。
 func dolaRatioFromSize(size string) string {
 	value := strings.ToLower(strings.TrimSpace(size))
 	if value == "" {
 		return ""
 	}
 
-	parts := strings.SplitN(value, "x", 2)
-	if len(parts) != 2 {
+	var width, height int
+	if _, err := fmt.Sscanf(value, "%dx%d", &width, &height); err != nil {
 		return ""
 	}
 
-	width, errW := strconv.Atoi(strings.TrimSpace(parts[0]))
-	height, errH := strconv.Atoi(strings.TrimSpace(parts[1]))
-	if errW != nil || errH != nil || width <= 0 || height <= 0 {
+	// 比 image2api 多判负数：那边只判 == 0，
+	// "-1280x720" 能被 Sscanf 解析成负宽高，算出负比例后被当成合法值透传。
+	// 这里直接当不可解析，回落 16:9。
+	if width <= 0 || height <= 0 {
 		return ""
 	}
 
-	// 用最大公约数约分，避免浮点比较在 1920:1080 这类非整倍数上抖动。
-	divisor := gcdInt(width, height)
-	if divisor == 0 {
-		return ""
+	return guessDolaRatioWH(width, height)
+}
+
+// guessDolaRatioWH 把任意宽高比吸附到最接近的标准比例。
+func guessDolaRatioWH(width, height int) string {
+	if width == height {
+		return "1:1"
 	}
 
-	return strconv.Itoa(width/divisor) + ":" + strconv.Itoa(height/divisor)
+	ratio := float64(width) / float64(height)
+	candidates := []struct {
+		name  string
+		value float64
+	}{
+		{"16:9", 16.0 / 9},
+		{"9:16", 9.0 / 16},
+		{"4:3", 4.0 / 3},
+		{"3:4", 3.0 / 4},
+		{"1:1", 1},
+	}
+
+	best, bestDiff := service.DolaDefaultRatio, 1e9
+	for _, candidate := range candidates {
+		diff := ratio - candidate.value
+		if diff < 0 {
+			diff = -diff
+		}
+
+		if diff < bestDiff {
+			best, bestDiff = candidate.name, diff
+		}
+	}
+
+	return best
 }
 
 // gcdInt 求最大公约数。

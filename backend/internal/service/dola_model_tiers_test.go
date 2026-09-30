@@ -90,18 +90,16 @@ func TestDolaModelCatalogMatchesImage2apiTiers(t *testing.T) {
 	require.Equal(t, dola.ModelSeedance25, seedance25.UpstreamModel)
 }
 
-func TestIsDolaRatioOnlyAcceptsLandscape(t *testing.T) {
-	// dola 网页端只有横屏入口。
-	require.True(t, IsDolaRatio("16:9"))
-	require.False(t, IsDolaRatio("9:16"))
-	require.False(t, IsDolaRatio("1:1"))
-	require.False(t, IsDolaRatio("4:3"))
-	require.False(t, IsDolaRatio(""))
-}
-
-func TestNormalizeDolaRatioDefaultsToLandscape(t *testing.T) {
-	require.Equal(t, DolaSupportedRatio, normalizeDolaRatio(""))
+func TestNormalizeDolaRatioPassesThrough(t *testing.T) {
+	// 与 image2api 的 guessRatioWH 一致：不做白名单拦截。
+	// 实测 9:16 / 1:1 都能出片（image2api/docs/dola/06 §6），
+	// 硬校验成只放行 16:9 会让竖屏需求直接不可用。
+	require.Equal(t, DolaDefaultRatio, normalizeDolaRatio(""))
+	require.Equal(t, DolaDefaultRatio, normalizeDolaRatio("   "))
 	require.Equal(t, "16:9", normalizeDolaRatio("16:9"))
+	require.Equal(t, "9:16", normalizeDolaRatio("9:16"))
+	require.Equal(t, "1:1", normalizeDolaRatio("1:1"))
+	require.Equal(t, "21:9", normalizeDolaRatio("21:9"))
 }
 
 func TestNormalizeDolaDurationClampsPerModel(t *testing.T) {
