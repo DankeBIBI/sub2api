@@ -39,7 +39,9 @@
       @submit.prevent="handleSubmit"
       class="space-y-5"
     >
-      <div>
+      <!-- 账号名：dola 由服务端自动编号（Dola-1、Dola-2……），无需手填。
+           形态对齐 image2api：管理员只贴 cookie。 -->
+      <div v-if="form.platform !== 'dola'">
         <label class="input-label">{{ t('admin.accounts.accountName') }}</label>
         <input
           v-model="form.name"
@@ -191,37 +193,6 @@
           ></textarea>
           <p class="input-hint">{{ t('admin.accounts.dola.cookieHint') }}</p>
           <p class="input-hint">{{ t('admin.accounts.dola.deviceAutoNote') }}</p>
-        </div>
-
-        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <div>
-            <label class="input-label" for="dola-region">
-              {{ t('admin.accounts.dola.region') }}
-            </label>
-            <input
-              id="dola-region"
-              v-model.trim="dolaRegion"
-              type="text"
-              class="input font-mono"
-              placeholder="HK"
-              data-testid="dola-region"
-            />
-            <p class="input-hint">{{ t('admin.accounts.dola.regionHint') }}</p>
-          </div>
-          <div>
-            <label class="input-label" for="dola-proxy">
-              {{ t('admin.accounts.dola.proxyUrl') }}
-            </label>
-            <input
-              id="dola-proxy"
-              v-model.trim="dolaProxyUrl"
-              type="text"
-              class="input font-mono"
-              :placeholder="t('admin.accounts.dola.proxyPlaceholder')"
-              data-testid="dola-proxy"
-            />
-            <p class="input-hint">{{ t('admin.accounts.dola.proxyHint') }}</p>
-          </div>
         </div>
       </div>
 
@@ -1096,8 +1067,9 @@
         </div>
       </div>
 
-      <!-- API Key input (only for apikey type, excluding Antigravity which has its own fields) -->
-      <div v-if="form.type === 'apikey' && form.platform !== 'antigravity'" class="space-y-4">
+      <!-- API Key input (only for apikey type, excluding Antigravity which has its own fields,
+           and excluding Dola which authenticates with a browser login cookie) -->
+      <div v-if="form.type === 'apikey' && form.platform !== 'antigravity' && form.platform !== 'dola'" class="space-y-4">
         <div v-if="!isCNPlatform || apiProtocol !== 'adaptive'">
           <label class="input-label">{{ t('admin.accounts.baseUrl') }}</label>
           <input
@@ -3029,9 +3001,10 @@
           </div>
         </div>
 
-        <!-- Group Selection - 仅标准模式显示 -->
+        <!-- Group Selection - 仅标准模式显示；dola 的分组由服务端自动解析，
+             形态对齐 image2api：管理员只贴 cookie，不用挑分组 -->
         <GroupSelector
-          v-if="!authStore.isSimpleMode"
+          v-if="!authStore.isSimpleMode && form.platform !== 'dola'"
           v-model="form.group_ids"
           :groups="groups"
           :platform="form.platform"
@@ -3731,11 +3704,10 @@ function selectCNPlatform(platform: 'kimi' | 'zhipu' | 'deepseek') {
 
 // ── Dola 凭据表单状态 ───────────────────────────────────────────────
 // dola 是浏览器登录态平台：鉴权靠 cookie，身份靠设备指纹。
-// 设备指纹由**服务端**生成（dolaAdminAPI.importDolaCookie），
-// 前端只负责收 cookie —— 让管理员去浏览器抓四个 19 位数字既不现实也易错。
+// 形态对齐 image2api：**只要 cookie**。区域、代理、分组、名字、
+// 设备指纹全部由服务端决定 —— 让管理员去浏览器抓四个 19 位数字
+// 既不现实也容易出错，多余的表单字段只会让人填错。
 const dolaCookie = ref('')
-const dolaRegion = ref('HK')
-const dolaProxyUrl = ref('')
 
 /** 切换到 dola 平台：清掉 apikey 类字段，避免把无关凭据带进去。 */
 function selectDolaPlatform() {
@@ -3749,8 +3721,6 @@ function selectDolaPlatform() {
 /** 切换到其它平台时清空 dola 字段。 */
 function clearDolaCredentials() {
   dolaCookie.value = ''
-  dolaRegion.value = 'HK'
-  dolaProxyUrl.value = ''
 }
 
 /**
@@ -5105,28 +5075,20 @@ const handleSubmit = async () => {
     return
   }
 
-  // Dola：浏览器登录态平台，凭据是 cookie + 设备指纹，字段与 apikey 类平台完全不同。
+  // Dola：浏览器登录态平台，凭据就是 cookie，与 apikey 类平台完全不同。
   if (form.platform === 'dola') {
-    if (!form.name.trim()) {
-      appStore.showError(t('admin.accounts.pleaseEnterAccountName'))
-      return
-    }
     if (!validateDolaCredentials()) {
-      appStore.showError(t('admin.accounts.dola.credentialsRequired'))
+      appStore.showError(t('admin.accounts.dola.cookieRequired'))
       return
     }
 
-    // 走 dola 专用导入接口：设备指纹由服务端生成，前端只传 cookie。
-    // 这样与 image2api 的形态一致 —— 管理员不需要去浏览器抓设备 ID。
-    // 注意：本表单是「单账号」入口；多条批量走账号列表页的
-    // 「导入 Dola 账号」弹窗（DolaImportModal）。
+    // 只传 cookie —— 名字、区域、代理、分组、设备指纹全部由服务端决定，
+    // 与 image2api 的「只贴 cookie」形态完全一致。
+    // 多条批量请用账号列表页的「导入 Dola 账号」弹窗（DolaImportModal）。
     try {
       const result = await importDolaCookie({
-        name: form.name.trim(),
+        name: form.name.trim() || undefined,
         cookie: dolaCookie.value.trim(),
-        region: dolaRegion.value.trim() || undefined,
-        proxy_url: dolaProxyUrl.value.trim() || undefined,
-        group_ids: form.group_ids.length > 0 ? form.group_ids : undefined,
       })
 
       const first = result.items[0]
