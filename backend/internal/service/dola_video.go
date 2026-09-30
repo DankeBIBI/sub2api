@@ -151,6 +151,12 @@ type DolaVideoService struct {
 	resolveBridge func(ctx context.Context) string
 	// newClient 抽成字段是为了按代理切换 client，同时给测试留注入点。
 	newClient func() *dola.Client
+	// resolveTierDurations 惰性读取**生效中**的时长档位（内置 + 管理员覆盖）。
+	// 不能直读 builtinModelTiers：/v1/models 下发给前端的也是生效档位，
+	// 两处口径必须一致，否则管理员把 2.5 改成 [8,16] 后会出现
+	// 「前端按 [8,16] 渲染并提交 → 后端拿内置 [5,10,15,30] 判定 → 400 自己声明的档位」。
+	// 未注入时（单测构造）回落内置值。
+	resolveTierDurations func(ctx context.Context, model string) []int
 }
 
 // newDolaClient 默认无桥、无代理的 client（代理在 clientForAccount 里按账号覆盖）。
@@ -214,11 +220,14 @@ func (s *DolaVideoService) Submit(ctx context.Context, in SubmitInput) (DolaVide
 
 	// 时长必须落在该模型声明的档位内，否则报错而不是静默改。
 	// 静默改比报错更糟：用户选了 7 秒拿到 5 秒成片，却不会有任何提示。
-	duration := normalizeDolaDuration(in.DurationSeconds, in.Model)
-	if in.DurationSeconds > 0 && !IsDolaDuration(in.DurationSeconds, in.Model) {
-		return DolaVideoTaskRecord{}, fmt.Errorf("%w: %d 不在可选时长内（可选：%v）",
-			ErrDolaDurationUnsupported, in.DurationSeconds, DolaDurationOptions(in.Model))
+	// 校验必须在归一之前：归一会把 7 压成 5，之后再校验就永远通过了。
+	// 0 表示"未指定"，交给归一层落 5s；负数是明确的非法输入，不做兜底。
+	if in.DurationSeconds != 0 && !s.isDolaDuration(ctx, in.DurationSeconds, in.Model) {
+		return DolaVideoTaskRecord{}, fmt.Errorf("%w: 模型 %s 不支持 %d 秒，可选：%s",
+			ErrDolaDurationUnsupported, in.Model, in.DurationSeconds, formatDolaSeconds(s.durationOptions(ctx, in.Model)))
 	}
+
+	duration := normalizeDolaDuration(in.DurationSeconds, in.Model)
 
 	// -- 账号筛选 --
 	candidates, err := s.pool.ListDolaAccountsForGroup(ctx, in.GroupID)
@@ -455,19 +464,57 @@ func normalizeDolaDuration(duration int, model string) int {
 	return duration
 }
 
+// dolaTierModelName 把任意形态的模型名归一成档位表的 key。
+// 必须复用 resolveDolaPublicModel 的口径（TrimSpace + ToLower），
+// 否则大写变体（DOLA-SEEDANCE-2.0）和上游键（seedance_v2.0）查不到档位，
+// IsDolaDuration 会返回 true 放行，非法时长直达上游。
+func dolaTierModelName(model string) (string, bool) {
+	if meta, ok := resolveDolaPublicModel(model); ok {
+		return meta.Model, true
+	}
+
+	name := strings.ToLower(strings.TrimSpace(model))
+	for _, m := range dolaModelCatalog {
+		if m.UpstreamModel == name {
+			return m.Model, true
+		}
+	}
+
+	return "", false
+}
+
+// dolaTierDurationsOf 返回指定模型生效中的时长档位。
+// 未归一到目录名（未知模型）时返回 nil，表示"不限制"。
+func dolaTierDurationsOf(name string) []int {
+	return builtinModelTiers[name].Durations
+}
+
 // IsDolaDuration 判断时长是否在该模型声明的档位内。
 //
 // 为什么要显式校验而不是靠 normalizeDolaDuration 兜底：2.0 只支持 5s，
 // 用户传 7 会被静默改成 5，拿到 5 秒成片却以为自己选了 7 秒。
 // 与画幅同理 —— 静默改参数比报错更糟。
+//
+// 这里读的是内置值。Submit 走 s.isDolaDuration，走的是生效值（管理员可覆盖）。
 func IsDolaDuration(duration int, model string) bool {
-	tiers, ok := builtinModelTiers[model]
-	if !ok || len(tiers.Durations) == 0 {
+	return isDolaDurationIn(dolaTierDurationsOf, duration, model)
+}
+
+// DolaDurationOptions 返回该模型可选的时长档位（升序）。
+func DolaDurationOptions(model string) []int {
+	return dolaDurationOptionsOf(dolaTierDurationsOf, model)
+}
+
+// isDolaDurationIn 是校验核心：resolve 用于按模型名取档位，便于注入生效值。
+func isDolaDurationIn(resolve func(string) []int, duration int, model string) bool {
+	name, ok := dolaTierModelName(model)
+	if !ok {
 		// 未登记的模型不额外限制：宁可让上游拒，也不要本地瞎猜。
+		// 走到这里的请求在 Submit 里会先被 ErrDolaModelNotSupported 拦掉。
 		return true
 	}
 
-	for _, allowed := range tiers.Durations {
+	for _, allowed := range resolve(name) {
 		if allowed == duration {
 			return true
 		}
@@ -476,18 +523,57 @@ func IsDolaDuration(duration int, model string) bool {
 	return false
 }
 
-// DolaDurationOptions 返回该模型可选的时长档位（升序）。
-func DolaDurationOptions(model string) []int {
-	tiers, ok := builtinModelTiers[model]
-	if !ok || len(tiers.Durations) == 0 {
+// dolaDurationOptionsOf 返回升序副本，不泄漏内部数组。
+func dolaDurationOptionsOf(resolve func(string) []int, model string) []int {
+	name, ok := dolaTierModelName(model)
+	if !ok {
 		return nil
 	}
 
-	out := make([]int, len(tiers.Durations))
-	copy(out, tiers.Durations)
+	durations := resolve(name)
+	out := make([]int, len(durations))
+	copy(out, durations)
 	sort.Ints(out)
 
 	return out
+}
+
+// isDolaDuration 判断时长是否落在生效档位内。
+func (s *DolaVideoService) isDolaDuration(ctx context.Context, duration int, model string) bool {
+	if s.resolveTierDurations == nil {
+		return IsDolaDuration(duration, model)
+	}
+
+	return isDolaDurationIn(func(name string) []int {
+		return s.resolveTierDurations(ctx, name)
+	}, duration, model)
+}
+
+// durationOptions 返回生效档位，供错误文案使用。
+func (s *DolaVideoService) durationOptions(ctx context.Context, model string) []int {
+	if s.resolveTierDurations == nil {
+		return DolaDurationOptions(model)
+	}
+
+	return dolaDurationOptionsOf(func(name string) []int {
+		return s.resolveTierDurations(ctx, name)
+	}, model)
+}
+
+// formatDolaSeconds 把时长档位渲染成给用户看的文案。
+// 不用 %v 直接打 []int：会输出 Go 字面量风格的 "[5 10 15 30]"，
+// 缺分隔符也缺单位，用户看不出该填什么。
+func formatDolaSeconds(seconds []int) string {
+	if len(seconds) == 0 {
+		return "无"
+	}
+
+	parts := make([]string, 0, len(seconds))
+	for _, s := range seconds {
+		parts = append(parts, strconv.Itoa(s)+"s")
+	}
+
+	return strings.Join(parts, " / ")
 }
 
 // dolaPollMinInterval 是两次上游轮询之间的最小间隔。

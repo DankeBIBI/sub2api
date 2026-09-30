@@ -190,7 +190,7 @@ func (s *ModelTiersService) storeCache(catalog ModelTiersCatalog) {
 
 // GetTiers 返回单个模型的档位。
 //
-// 模型未登记时返回一个「宽松但明确」的默认值：允许 16:9/9:16/1:1 与 5-30s。
+// 模型未登记时返回一个「宽松但明确」的默认值：允许 16:9 与 5-30s。
 // 这里不能返回零值 —— 零值会让前端拿到空档位而无法发起任何请求。
 func (s *ModelTiersService) GetTiers(ctx context.Context, model string) ModelTiers {
 	catalog := s.GetCatalog(ctx)
@@ -198,8 +198,11 @@ func (s *ModelTiersService) GetTiers(ctx context.Context, model string) ModelTie
 		return tiers
 	}
 
+	// 兜底只放行**已登记 dola 模型**实际支持的档位，不放行 9:16 / 1:1。
+	// 放行会让 /v1/models 下发前端能选、后端 Submit 又拒的比例，
+	// 用户看到的是"我明明能选却报 400"。宁可前端不渲染也不能自相矛盾。
 	return ModelTiers{
-		Ratios:             []string{"16:9", "9:16", "1:1"},
+		Ratios:             []string{DolaSupportedRatio},
 		Durations:          []int{5, 10, 15, 30},
 		ReferenceMode:      ModelReferenceModeNone,
 		MaxReferenceImages: 0,

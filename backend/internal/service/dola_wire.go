@@ -95,5 +95,18 @@ func ProvideDolaVideoService(
 		return bridge
 	}
 
+	// 时长档位走 ModelTiersService 的生效值（内置 + 管理员覆盖），
+	// 与 /v1/models 下发给前端的 model_capabilities 同源。
+	// ModelTiersService 自带 1 分钟 TTL 缓存，这里不重复缓存，
+	// 单例必须复用：每次 new 会让 TTL 缓存失效，档位查询每次都打库。
+	tiers := NewModelTiersService(settings)
+	svc.resolveTierDurations = func(ctx context.Context, model string) []int {
+		if settings == nil {
+			return dolaTierDurationsOf(model)
+		}
+
+		return tiers.GetTiers(ctx, model).Durations
+	}
+
 	return svc
 }
