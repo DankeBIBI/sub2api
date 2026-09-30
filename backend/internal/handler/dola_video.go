@@ -192,8 +192,10 @@ func (h *DolaVideoHandler) DolaVideoGeneration(c *gin.Context) {
 	if rawSize != "" {
 		ratio = dolaRatioFromSize(rawSize)
 		if !service.IsDolaRatio(ratio) {
+			// 错误文案里的可选集合必须跟着 IsDolaRatio 走：
+			// 写死一份会与实际校验漂移，用户按提示重试仍然失败。
 			h.writeError(c, http.StatusBadRequest, "invalid_request_error",
-				"Unsupported size: "+rawSize+" (allowed: 16:9, 9:16, 1:1)")
+				"Unsupported size: "+rawSize+" (allowed: "+service.DolaSupportedRatio+")")
 
 			return
 		}
@@ -437,7 +439,10 @@ func gcdInt(a, b int) int {
 // 账号不可用是 503（可重试但要告警），模型不存在是 400（重试无意义）。
 func (h *DolaVideoHandler) writeServiceError(c *gin.Context, err error) {
 	switch {
-	case errors.Is(err, service.ErrDolaModelNotSupported):
+	case errors.Is(err, service.ErrDolaModelNotSupported),
+		errors.Is(err, service.ErrDolaDurationUnsupported):
+		// 参数问题归 400：客户端可以据此改请求重试。
+		// 落到 default 会变成 500，客户端会当成服务端故障去退避重试。
 		h.writeError(c, http.StatusBadRequest, "invalid_request_error", err.Error())
 	case errors.Is(err, service.ErrDolaDailyLimit):
 		h.writeError(c, http.StatusTooManyRequests, "rate_limit_error", err.Error())

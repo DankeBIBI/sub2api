@@ -35,6 +35,10 @@ type ModelTiers struct {
 	ReferenceMode string `json:"reference_mode"`
 	/** 参考图数量上限，0 表示不支持参考图 */
 	MaxReferenceImages int `json:"max_reference_images"`
+	/** 参考视频数量上限，0 表示不支持参考视频 */
+	MaxVideos int `json:"max_videos"`
+	/** 参考音频数量上限，0 表示不支持参考音频 */
+	MaxAudios int `json:"max_audios"`
 }
 
 // ModelTiersCatalog 是「模型名 → 档位」的映射。
@@ -48,22 +52,30 @@ const (
 
 // builtinModelTiers 是随代码分发的默认档位。
 //
-// 注意：这些值来自 06 文档 §2.1 / §6 的实测记录，**不是**上游接口的权威声明。
+// 数值口径 = image2api 的实测记录（dola 网页端抓包 / 06 文档），逐条对齐：
+//   - dola-seedance-2.0：上游 chat_ability 只透传 duration=5，
+//     所以只给 5s 一档。给多档会让画布渲染出上游根本不认的选项。
+//   - 两个模型都只出 720p，且 resolutions 只是价档（不传上游，
+//     清晰度由账号档位决定）。
+//   - dola 的参考资产上传结构未验证，因此一律 none / 0 ——
+//     放开必须在 dola 网页端抓一次真实请求体。
+//   - 画幅只有 16:9：dola 网页端没有竖屏/方图入口。
+//
 // 上游一旦调整能力，这里不会自动跟随，请由管理员在后台校准。
 var builtinModelTiers = ModelTiersCatalog{
 	"dola-seedance-2.0": {
-		Ratios:             []string{"16:9", "9:16", "1:1"},
+		Ratios:             []string{"16:9"},
 		Resolutions:        []string{"720p"},
-		Durations:          []int{5, 10, 15, 30},
-		ReferenceMode:      ModelReferenceModeImage,
-		MaxReferenceImages: 1,
+		Durations:          []int{5},
+		ReferenceMode:      ModelReferenceModeNone,
+		MaxReferenceImages: 0,
 	},
 	"dola-seedance-2.5": {
-		Ratios:             []string{"16:9", "9:16", "1:1"},
+		Ratios:             []string{"16:9"},
 		Resolutions:        []string{"720p"},
 		Durations:          []int{5, 10, 15, 30},
-		ReferenceMode:      ModelReferenceModeImage,
-		MaxReferenceImages: 1,
+		ReferenceMode:      ModelReferenceModeNone,
+		MaxReferenceImages: 0,
 	},
 }
 

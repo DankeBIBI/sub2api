@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -33,6 +34,9 @@ var (
 	ErrDolaAccountNotReady = errors.New("dola: 没有可用账号（cookie 或设备指纹不完整）")
 	// ErrDolaModelNotSupported 表示模型不在 dola 目录内。
 	ErrDolaModelNotSupported = errors.New("dola: 不支持的模型")
+	// ErrDolaDurationUnsupported 表示时长不在该模型声明的档位内。
+	// 必须报错而不是静默改：用户选了 7 秒拿到 5 秒成片却无提示。
+	ErrDolaDurationUnsupported = errors.New("dola: 不支持的时长")
 )
 
 // dolaSubmitTimeout 是单次提交的上限。
@@ -197,7 +201,7 @@ type SubmitInput struct {
 
 // Submit 提交一个 dola 视频生成任务。
 //
-// 流程：解析模型 → 选账号（剔除 cookie/设备不合格与当日额度用尽的）→
+// 流程：解析模型 → 校验档位 → 选账号（剔除 cookie/设备不合格与当日额度用尽的）→
 // 落库 queued → 提交上游拿 conversation_id → 记 in_progress → 占用额度。
 // 任一候选账号提交失败会顺延到下一个；全部失败才把任务标 failed。
 func (s *DolaVideoService) Submit(ctx context.Context, in SubmitInput) (DolaVideoTaskRecord, error) {
@@ -207,7 +211,14 @@ func (s *DolaVideoService) Submit(ctx context.Context, in SubmitInput) (DolaVide
 	}
 
 	ratio := normalizeDolaRatio(in.Ratio)
+
+	// 时长必须落在该模型声明的档位内，否则报错而不是静默改。
+	// 静默改比报错更糟：用户选了 7 秒拿到 5 秒成片，却不会有任何提示。
 	duration := normalizeDolaDuration(in.DurationSeconds, in.Model)
+	if in.DurationSeconds > 0 && !IsDolaDuration(in.DurationSeconds, in.Model) {
+		return DolaVideoTaskRecord{}, fmt.Errorf("%w: %d 不在可选时长内（可选：%v）",
+			ErrDolaDurationUnsupported, in.DurationSeconds, DolaDurationOptions(in.Model))
+	}
 
 	// -- 账号筛选 --
 	candidates, err := s.pool.ListDolaAccountsForGroup(ctx, in.GroupID)
@@ -413,21 +424,23 @@ func dolaAccountReady(acc *Account) bool {
 // 否则用户拿到的是「静默改掉的画幅」，还不知道发生了什么。
 func normalizeDolaRatio(ratio string) string {
 	if ratio == "" {
-		return "16:9"
+		return DolaSupportedRatio
 	}
 
 	return ratio
 }
 
 // IsDolaRatio 判断画幅是否在 dola 支持的集合内。
+//
+// 只有 16:9：dola 网页端只有横屏入口，竖屏/方图没有对应入口，
+// 传上去要么被上游忽略、要么直接拒。放行会让用户拿到与所选不符的成片。
+// 与 image2api 的 catalog（dola 两个模型的 ratios 都只有 16:9）保持一致。
 func IsDolaRatio(ratio string) bool {
-	switch ratio {
-	case "16:9", "9:16", "1:1":
-		return true
-	default:
-		return false
-	}
+	return ratio == "16:9"
 }
+
+// DolaSupportedRatio 是 dola 唯一支持的画幅。
+const DolaSupportedRatio = "16:9"
 
 // normalizeDolaDuration 归一时长：缺省 5s，上限按模型目录裁剪。
 func normalizeDolaDuration(duration int, model string) int {
@@ -440,6 +453,41 @@ func normalizeDolaDuration(duration int, model string) int {
 	}
 
 	return duration
+}
+
+// IsDolaDuration 判断时长是否在该模型声明的档位内。
+//
+// 为什么要显式校验而不是靠 normalizeDolaDuration 兜底：2.0 只支持 5s，
+// 用户传 7 会被静默改成 5，拿到 5 秒成片却以为自己选了 7 秒。
+// 与画幅同理 —— 静默改参数比报错更糟。
+func IsDolaDuration(duration int, model string) bool {
+	tiers, ok := builtinModelTiers[model]
+	if !ok || len(tiers.Durations) == 0 {
+		// 未登记的模型不额外限制：宁可让上游拒，也不要本地瞎猜。
+		return true
+	}
+
+	for _, allowed := range tiers.Durations {
+		if allowed == duration {
+			return true
+		}
+	}
+
+	return false
+}
+
+// DolaDurationOptions 返回该模型可选的时长档位（升序）。
+func DolaDurationOptions(model string) []int {
+	tiers, ok := builtinModelTiers[model]
+	if !ok || len(tiers.Durations) == 0 {
+		return nil
+	}
+
+	out := make([]int, len(tiers.Durations))
+	copy(out, tiers.Durations)
+	sort.Ints(out)
+
+	return out
 }
 
 // dolaPollMinInterval 是两次上游轮询之间的最小间隔。

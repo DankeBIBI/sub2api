@@ -170,7 +170,11 @@ type DolaModel struct {
 
 // dolaModelCatalog 是 dola 平台支持的全部模型。
 //
-// duration 上限 30s 与 ratio 集合来自 06 文档 §2.1 / §6 实测。
+// 数值口径 = image2api 的实测记录：
+//   - 画幅只有 16:9（dola 网页端没有竖屏/方图入口）
+//   - 2.0 单次上限 5s（上游 chat_ability 只透传 duration=5）
+//   - 2.5 单次上限 30s（4 档：5/10/15/30）
+//
 // 档位（可选时长、分辨率、参考图模式）不在此处硬编码，
 // 由 model_tiers 配置下发，后台可改。
 var dolaModelCatalog = []DolaModel{
@@ -178,15 +182,15 @@ var dolaModelCatalog = []DolaModel{
 		Model:              "dola-seedance-2.0",
 		UpstreamModel:      dola.ModelSeedance,
 		DisplayName:        "Dola Seedance 2.0",
-		Ratios:             []string{"16:9", "9:16", "1:1"},
-		MaxDurationSeconds: 30,
+		Ratios:             []string{"16:9"},
+		MaxDurationSeconds: 5,
 		DailyLimit:         DolaDailyLimitSeedance20,
 	},
 	{
 		Model:              "dola-seedance-2.5",
 		UpstreamModel:      dola.ModelSeedance25,
 		DisplayName:        "Dola Seedance 2.5",
-		Ratios:             []string{"16:9", "9:16", "1:1"},
+		Ratios:             []string{"16:9"},
 		MaxDurationSeconds: 30,
 		DailyLimit:         DolaDailyLimitSeedance25,
 	},
