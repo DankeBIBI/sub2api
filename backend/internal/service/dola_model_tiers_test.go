@@ -22,7 +22,7 @@ func TestBuiltinModelTiersDolaSeedance20(t *testing.T) {
 
 	// 上游 chat_ability 只透传 duration=5（实测）。
 	require.Equal(t, []int{5}, tiers.Durations)
-	require.Equal(t, []string{"16:9"}, tiers.Ratios)
+	require.Equal(t, DolaRatios, tiers.Ratios)
 	require.Equal(t, []string{"720p"}, tiers.Resolutions)
 	// 参考资产上传结构未验证 → 不放开。
 	require.Equal(t, ModelReferenceModeNone, tiers.ReferenceMode)
@@ -36,7 +36,7 @@ func TestBuiltinModelTiersDolaSeedance25(t *testing.T) {
 
 	// 2.5 有 4 档时长，透传给上游。
 	require.Equal(t, []int{5, 10, 15, 30}, tiers.Durations)
-	require.Equal(t, []string{"16:9"}, tiers.Ratios)
+	require.Equal(t, DolaRatios, tiers.Ratios)
 	// 只出 720p；resolutions 仅作价档，不传上游。
 	require.Equal(t, []string{"720p"}, tiers.Resolutions)
 	require.Equal(t, ModelReferenceModeNone, tiers.ReferenceMode)
@@ -80,14 +80,32 @@ func TestDolaModelCatalogMatchesImage2apiTiers(t *testing.T) {
 	}
 
 	seedance20 := byModel["dola-seedance-2.0"]
-	require.Equal(t, []string{"16:9"}, seedance20.Ratios)
+	// 画幅口径必须三处同源：档位表、模型目录、导出常量。
+	// 任一处的 ratios 与另两处漂移，画布下拉就会给出与后端不一致的选项。
+	require.Equal(t, DolaRatios, seedance20.Ratios)
 	require.Equal(t, 5, seedance20.MaxDurationSeconds)
 	require.Equal(t, dola.ModelSeedance, seedance20.UpstreamModel)
 
 	seedance25 := byModel["dola-seedance-2.5"]
-	require.Equal(t, []string{"16:9"}, seedance25.Ratios)
+	require.Equal(t, DolaRatios, seedance25.Ratios)
 	require.Equal(t, 30, seedance25.MaxDurationSeconds)
 	require.Equal(t, dola.ModelSeedance25, seedance25.UpstreamModel)
+}
+
+func TestBuiltinModelTiersMatchesCatalogRatios(t *testing.T) {
+	// 画幅口径必须三处同源：builtinModelTiers、dolaModelCatalog、DolaRatios。
+	// 任一处单独改都会让 /v1/models 下发的下拉选项与 Submit 的实际行为分叉。
+	byModel := map[string]DolaModel{}
+	for _, m := range dolaModelCatalog {
+		byModel[m.Model] = m
+	}
+
+	for name, tiers := range builtinModelTiers {
+		meta, ok := byModel[name]
+		require.True(t, ok, name)
+		require.Equal(t, DolaRatios, tiers.Ratios, name)
+		require.Equal(t, DolaRatios, meta.Ratios, name)
+	}
 }
 
 func TestNormalizeDolaRatioPassesThrough(t *testing.T) {

@@ -59,19 +59,21 @@ const (
 //     清晰度由账号档位决定）。
 //   - dola 的参考资产上传结构未验证，因此一律 none / 0 ——
 //     放开必须在 dola 网页端抓一次真实请求体。
-//   - 画幅只有 16:9：dola 网页端没有竖屏/方图入口。
+//   - 画幅声明 16:9 / 9:16 / 1:1：06 文档 §6 记录这三个画幅实测均能出片。
+//     注意这里只声明**下拉里列出来的**选项；传其它尺寸也会被
+//     guessDolaRatioWH 吸附到最接近的声明值后透传（与 image2api 同策略）。
 //
 // 上游一旦调整能力，这里不会自动跟随，请由管理员在后台校准。
 var builtinModelTiers = ModelTiersCatalog{
 	"dola-seedance-2.0": {
-		Ratios:             []string{"16:9"},
+		Ratios:             DolaRatios,
 		Resolutions:        []string{"720p"},
 		Durations:          []int{5},
 		ReferenceMode:      ModelReferenceModeNone,
 		MaxReferenceImages: 0,
 	},
 	"dola-seedance-2.5": {
-		Ratios:             []string{"16:9"},
+		Ratios:             DolaRatios,
 		Resolutions:        []string{"720p"},
 		Durations:          []int{5, 10, 15, 30},
 		ReferenceMode:      ModelReferenceModeNone,

@@ -443,12 +443,15 @@ func normalizeDolaRatio(ratio string) string {
 // DolaDefaultRatio 是未指定画幅时的默认值。
 const DolaDefaultRatio = "16:9"
 
-// DolaRatios 是 dola 网页端实际提供的画幅入口。
+// DolaRatios 是 dola 的画幅档位：前端下拉列这三个，
+// 其它尺寸由 guessDolaRatioWH 吸附到最接近的一个再透传上游。
 //
-// 注意与 image2api catalog 里两个模型声明的 ratios（只有 16:9）不同：
-// 那是**声明**（前端下拉只列已验证的），而这里是**透传能力**。
-// 实测（image2api/docs/dola/06 §6）9:16 与 1:1 都能正常出片，
-// 硬校验会让这部分需求直接不可用。
+// 依据 image2api/docs/dola/06 §6 的实测记录（16:9 / 9:16 / 1:1 均能出片），
+// 与 image2api 的 videoSizeToInternal + guessRatioWH 同策略：
+// 声明保守、透传宽松，本地不做白名单拦截。
+//
+// 只读：被 builtinModelTiers 与 GetTiers 兜底直接引用，
+// 任何调用方都不得修改元素。
 var DolaRatios = []string{"16:9", "9:16", "1:1"}
 
 // normalizeDolaDuration 归一时长：缺省 5s，上限按模型目录裁剪。
