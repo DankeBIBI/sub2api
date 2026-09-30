@@ -36,27 +36,34 @@ func NewDolaHandler(
 
 // importDolaRequest 是 cookie 导入请求。
 //
-// 语义对齐 image2api：多条 cookie = 多个账号。管理员从浏览器复制
-// N 个号就粘 N 行进来，服务端逐条独立成号，坏的那条不拖累其他条。
+// 与 image2api 的 ImportDolaCookie 保持一致：**管理员只需要提供 cookie**。
+// 名字、区域、代理、分组、设备指纹全部由服务端决定，不让管理员填：
+//   - 名字   → 自动 "Dola-N" 编号并去重
+//   - 区域   → 默认 HK
+//   - 代理   → 留空则用平台级代理
+//   - 分组   → 留空则自动选用已有 dola/composite 分组，没有则自动建一个
+//   - 设备   → 服务端生成（更新时沿用原设备身份）
+//
+// 多条 cookie = 多个账号：管理员从浏览器复制 N 个号就粘 N 行进来，
+// 服务端逐条独立成号，坏的那条不拖累其他条。
 type importDolaRequest struct {
 	// AccountID 非空表示更新已有账号（覆盖 cookie，沿用原设备身份）。
 	// 批量导入场景下必须为 0。
 	AccountID int64 `json:"account_id"`
 	// Cookies 是待导入的 cookie 列表；多条 = 多个账号。
-	// 至少要有一个非空项。空的项会被跳过。
+	// 空的项会被跳过。Cookies 为空时回退到 Cookie 字段。
 	Cookies []string `json:"cookies"`
-	// Cookie 是单条导入的兼容字段；Cookies 为空时用它。
+	// Cookie 是单条导入的兼容字段，也是 image2api 的原始字段名。
 	Cookie string `json:"cookie"`
-	// NamePrefix 是新账号的显示名前缀。留空时按 "Dola-1"、"Dola-2" 自动编号。
-	// 只有 Cookies 长度为 1 且显式传了 Name 时才用 Name（见 Name 字段）。
+	// NamePrefix 是新账号的显示名前缀；留空则用 "Dola"。
 	NamePrefix string `json:"name_prefix"`
-	// Name 是单条导入时的账号显示名；新建时必填（批量场景改用 NamePrefix）。
+	// Name 是单条导入时的账号显示名；留空则自动编号。
 	Name string `json:"name"`
-	// Region 沿用/指定区域码，空则 HK。
+	// Region 沿用/指定区域码；留空则 HK。
 	Region string `json:"region"`
-	// ProxyURL 账号级代理，空则用平台级。
+	// ProxyURL 账号级代理；留空则用平台级代理。
 	ProxyURL string `json:"proxy_url"`
-	// GroupIDs 是这些账号所属分组；新建时至少要有一个才能被调度。
+	// GroupIDs 是这些账号所属分组；留空则服务端自动解析。
 	GroupIDs []int64 `json:"group_ids"`
 }
 
@@ -95,6 +102,10 @@ type importDolaResponse struct {
 	DeviceGenerated bool `json:"device_generated"`
 	// ProbeStarted 标记已触发后台登录态探测。
 	ProbeStarted bool `json:"probe_started"`
+	// GroupIDs 是本次实际绑定的分组；请求未指定时为服务端自动解析结果。
+	GroupIDs []int64 `json:"group_ids"`
+	// GroupName 是自动选中的分组名（仅当服务端自动解析时回填）。
+	GroupName string `json:"group_name"`
 }
 
 // ImportCookie 导入一个或多个 dola 账号。
@@ -126,9 +137,18 @@ func (h *DolaHandler) ImportCookie(c *gin.Context) {
 		return
 	}
 
-	if len(req.GroupIDs) == 0 && req.AccountID == 0 {
-		response.BadRequest(c, "dola: 至少需要选择一个分组（账号需在分组内才能被调度）")
-		return
+	// 新建时分组不能为空（账号必须在分组内才会被调度），但管理员不必选：
+	// 服务端自动挑一个 dola / composite 分组，没有就建一个。
+	groupIDs := req.GroupIDs
+	groupName := ""
+	if len(groupIDs) == 0 && req.AccountID == 0 {
+		resolved, name, err := h.resolveDolaGroup(c)
+		if err != nil {
+			response.Error(c, http.StatusInternalServerError, err.Error())
+			return
+		}
+		groupIDs = resolved
+		groupName = name
 	}
 
 	items := make([]dolaImportItem, 0, len(cookies))
@@ -139,7 +159,7 @@ func (h *DolaHandler) ImportCookie(c *gin.Context) {
 	takenNames := h.dolaTakenNames(c)
 
 	for idx, raw := range cookies {
-		item := h.importOneCookie(c, req, raw, idx, len(cookies), takenNames)
+		item := h.importOneCookie(c, req, raw, idx, len(cookies), groupIDs, takenNames)
 		if item.Success {
 			succeeded++
 		} else {
@@ -156,6 +176,8 @@ func (h *DolaHandler) ImportCookie(c *gin.Context) {
 		Items:           items,
 		DeviceGenerated: true,
 		ProbeStarted:    true,
+		GroupIDs:        groupIDs,
+		GroupName:       groupName,
 	})
 }
 
@@ -188,6 +210,7 @@ func (h *DolaHandler) importOneCookie(
 	raw string,
 	idx int,
 	total int,
+	groupIDs []int64,
 	takenNames map[string]bool,
 ) dolaImportItem {
 	item := dolaImportItem{Index: idx, Preview: dolaCookiePreview(raw)}
@@ -225,11 +248,22 @@ func (h *DolaHandler) importOneCookie(
 	name := dolaImportName(req, idx, total, takenNames)
 	item.Name = name
 
-	newID, err := h.createAccount(c, name, credentials, req.GroupIDs)
+	newID, err := h.createAccount(c, name, credentials, groupIDs)
 	if err != nil {
 		item.Error = err.Error()
 
 		return item
+	}
+
+	// 打开调度开关：账号池走 ListSchedulableByGroupIDAndPlatform，
+	// schedulable=false 的账号根本进不了候选池，导入成功也永远出不了片。
+	// 这是 sub2api 特有的手动开关，image2api 没有这层 —— 导入即可用。
+	//
+	// 打不开不判本条失败：账号已建好，管理员可在列表里手动打开。
+	if svc, svcErr := h.accountService(); svcErr == nil {
+		if schedErr := svc.SetSchedulable(c.Request.Context(), newID, true); schedErr != nil {
+			slog.Warn("dola: 打开调度开关失败", "account_id", newID, "err", schedErr)
+		}
 	}
 
 	// 导入后立即做一次登录态探测（后台异步）。
@@ -283,6 +317,44 @@ func dolaImportName(
 
 // dolaDefaultNamePrefix 是未指定前缀时的默认账号名前缀。
 const dolaDefaultNamePrefix = "Dola"
+
+// resolveDolaGroup 解析 dola 账号该绑到哪个分组。
+//
+// 管理员只提供 cookie（与 image2api 一致），分组由服务端决定：
+//  1. 跟随已有 dola 账号所在的分组 —— 同一批号进同一组，最可预期
+//  2. 都没有则自动建/复用一个 composite 分组
+//
+// 为什么允许自动建组：账号必须在分组内才会被调度，但 dola 导入没有
+// 选分组的入口。首次导入时若系统里一个 dola 账号都没有，让管理员先
+// 去分组管理手工建一个才回来导入，这个流程没人走得通。
+// 建的分组定价字段全为零值，管理员可随时在分组管理里调整。
+func (h *DolaHandler) resolveDolaGroup(c *gin.Context) ([]int64, string, error) {
+	svc, err := h.accountService()
+	if err != nil {
+		return nil, "", err
+	}
+
+	accounts, err := svc.ListByPlatform(c.Request.Context(), service.PlatformDola)
+	if err != nil {
+		return nil, "", fmt.Errorf("dola: 读取 dola 账号失败: %w", err)
+	}
+
+	for idx := range accounts {
+		if len(accounts[idx].GroupIDs) > 0 {
+			return []int64{accounts[idx].GroupIDs[0]}, "沿用已有 Dola 账号所在分组", nil
+		}
+	}
+
+	group, err := svc.EnsureDolaGroup(c.Request.Context(), dolaAutoGroupName)
+	if err != nil {
+		return nil, "", fmt.Errorf("dola: 准备分组失败: %w", err)
+	}
+
+	return []int64{group.ID}, "已自动创建分组「" + group.Name + "」用于承载 Dola 账号", nil
+}
+
+// dolaAutoGroupName 是自动创建的 dola 承载分组名。
+const dolaAutoGroupName = "Dola"
 
 // dolaTakenNames 收集已占用的 dola 账号显示名。
 //

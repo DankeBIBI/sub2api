@@ -1004,6 +1004,9 @@ export default {
         importFailed: 'Failed to import the Dola account',
         // ── Batch import: paste cookies only, everything else is automatic ──
         importButtonLabel: 'Import Accounts',
+        quotaExhausted: "Today's quota used up",
+        quotaResetsAtUtcMidnight: 'Resets at UTC 00:00 tomorrow',
+        quotaDay: 'Usage day',
         importTitle: 'Import Dola Accounts',
         importHint:
           'Just paste the cookies — account name, region, proxy, group and device fingerprint are all resolved server-side. One account per cookie: paste three lines to create three accounts, and a bad line never blocks the rest.',

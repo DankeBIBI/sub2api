@@ -60,6 +60,11 @@ type DolaVideoStore interface {
 	// 每日额度统计端口
 	DolaDailyUsageCounts(ctx context.Context, accountID int64, day string) (map[string]int, error)
 	RecordDolaDailyUsage(ctx context.Context, accountID int64, upstreamModel string, day string) error
+
+	// UpdateDolaCheckResult 把 dola_* 状态写回账号 extra。
+	// 与 DolaDailyUsageCounts 共用同一实现：仓储侧只写 dola_ 前缀的键，
+	// 不影响 extra 里其它平台写入的字段。
+	UpdateDolaCheckResult(ctx context.Context, accountID int64, extra map[string]any) error
 }
 
 // DolaVideoAccountPool 是 dola 账号候选池端口。
@@ -218,8 +223,16 @@ func (s *DolaVideoService) Submit(ctx context.Context, in SubmitInput) (DolaVide
 			return DolaVideoTaskRecord{}, ErrDolaAccountNotReady
 		}
 
-		return DolaVideoTaskRecord{}, ErrDolaDailyLimit
+		// 用尽的号打上标记：管理员在账号列表一眼能看出「今天这个号废了」，
+		// 而不是下次提交被拒时才知道。
+		RefreshQuotaMarkers(ctx, s.store, s.store, ready, time.Now())
+
+		return DolaVideoTaskRecord{}, fmt.Errorf("%w: 模型 %s 今日 %d 次额度已全部用完，次日 UTC 00:00 重置",
+			ErrDolaDailyLimit, upstreamModel, dolaDailyLimitFor(upstreamModel))
 	}
+
+	// 提交前刷新一次额度标记：成功路径也要让列表显示「今天已用 N 次」。
+	RefreshQuotaMarkers(ctx, s.store, s.store, ready, time.Now())
 
 	// -- 落库 --
 	taskID := newDolaTaskID()

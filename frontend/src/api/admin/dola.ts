@@ -13,22 +13,28 @@ export type DolaRiskState = "clean" | "risk_controlled" | "unknown";
 
 /** 导入 / 更新 dola 账号的请求 */
 export interface ImportDolaCookieRequest {
-  /** 非空表示更新已有账号（覆盖 cookie，沿用原设备身份）；批量场景必须为 0 */
-  account_id?: number;
-  /** 待导入的 cookie 列表；多条 = 多个账号。空项会被跳过 */
+  /**
+   * 待导入的 cookie 列表；多条 = 多个账号。
+   *
+   * 与 image2api 一致：**只有 cookie 是必填项**，其余留空由服务端决定
+   * （名字自动编号、区域默认 HK、代理用平台级、分组自动解析、
+   * 设备指纹服务端生成）。
+   */
   cookies?: string[];
-  /** 单条导入的兼容字段；cookies 为空时用它 */
+  /** 单条导入的兼容字段，也是 image2api 的原始字段名 */
   cookie?: string;
-  /** 新账号显示名前缀；留空由后端按 "Dola-N" 自动编号 */
+  /** 新账号显示名前缀；留空则用 "Dola" */
   name_prefix?: string;
-  /** 单条导入时的账号显示名；新建时必填 */
+  /** 单条导入时的账号显示名；留空则自动编号 */
   name?: string;
-  /** 区域码，空则 HK */
+  /** 区域码；留空则 HK */
   region?: string;
-  /** 账号级代理，空则用平台级 */
+  /** 账号级代理；留空则用平台级 */
   proxy_url?: string;
-  /** 这些账号所属分组；新建时至少要有一个才能被调度 */
+  /** 账号所属分组；留空则服务端自动解析 */
   group_ids?: number[];
+  /** 非空表示更新该账号（覆盖 cookie，沿用原设备身份） */
+  account_id?: number;
 }
 
 /** 单条 cookie 的导入明细 */
@@ -64,6 +70,10 @@ export interface ImportDolaCookieResponse {
   device_generated: boolean;
   /** 已触发后台登录态探测 */
   probe_started: boolean;
+  /** 本次实际绑定的分组 */
+  group_ids?: number[];
+  /** 服务端自动选中的分组说明（仅自动解析时回填） */
+  group_name?: string;
 }
 
 /** 账号检测结果 */

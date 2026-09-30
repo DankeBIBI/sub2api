@@ -119,6 +119,12 @@ func DetectModelPlatform(model string) (string, bool) {
 	}
 
 	switch {
+	case strings.HasPrefix(normalized, "dola-"),
+		strings.HasPrefix(normalized, "seedance"):
+		// dola 的对外模型名是 dola-seedance-2.0 / dola-seedance-2.5，
+		// composite 分组要能按模型名把它路由到 dola 视频网关，
+		// 否则会被后面的 grok- 前缀兜底吃掉。
+		return PlatformDola, true
 	case strings.HasPrefix(normalized, "anthropic.claude-"),
 		strings.HasPrefix(normalized, "claude-"):
 		return PlatformAnthropic, true

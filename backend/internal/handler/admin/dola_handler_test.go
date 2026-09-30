@@ -35,6 +35,21 @@ func TestDolaImportCookiesEmpty(t *testing.T) {
 	require.Empty(t, dolaImportCookies(importDolaRequest{Cookies: []string{"", "   "}}))
 }
 
+func TestDolaImportRequestOnlyNeedsCookie(t *testing.T) {
+	// 形态对齐 image2api：管理员只提供 cookie，其余字段全部可缺省。
+	// 这条锁住「不要再往请求体里加必填项」——每个新增字段都会
+	// 逼前端多一个输入框，偏离「只要 cookie」的契约。
+	req := importDolaRequest{Cookies: []string{"a1"}}
+
+	require.Equal(t, []string{"a1"}, dolaImportCookies(req))
+	require.Empty(t, req.Name)
+	require.Empty(t, req.NamePrefix)
+	require.Empty(t, req.Region)
+	require.Empty(t, req.ProxyURL)
+	require.Empty(t, req.GroupIDs)
+	require.Zero(t, req.AccountID)
+}
+
 func TestDolaImportNameSingleUsesExplicitName(t *testing.T) {
 	// 单条导入时管理员填的名字要原样用上。
 	taken := map[string]bool{}

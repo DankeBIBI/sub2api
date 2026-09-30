@@ -1153,6 +1153,14 @@ export interface Account {
   ollama_cloud_usage?: OllamaCloudUsageState
   // Extra fields including Codex usage, OpenAI compact capability, and model-level rate limits.
   extra?: (CodexUsageSnapshot & OpenAICompactState & {
+    // ── Dola 每日出片额度（后端每次提交前刷新）──
+    // 上游对单个 cookie 的每日出片条数是硬上限（2.0=4、2.5=2），
+    // 用尽即跳过该 cookie 并打标记，次日 UTC 00:00 天然重置。
+    dola_quota_day?: string
+    dola_quota_used?: Record<string, number>
+    dola_quota_limits?: Record<string, number>
+    dola_quota_exhausted?: boolean
+    dola_quota_updated_at?: number
     model_rate_limits?: Record<string, { rate_limited_at: string; rate_limit_reset_at: string }>
     antigravity_credits_overages?: Record<string, { activated_at: string; active_until: string }>
     upstream_billing_probe_enabled?: boolean

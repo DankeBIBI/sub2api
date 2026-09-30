@@ -2,7 +2,9 @@ package service
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	infraerrors "github.com/Wei-Shaw/sub2api/internal/pkg/errors"
@@ -286,6 +288,18 @@ func (s *AccountService) GetByID(ctx context.Context, id int64) (*Account, error
 	return account, nil
 }
 
+// SetSchedulable 切换账号的调度开关。
+//
+// 账号池查询（ListSchedulable*）只返回 schedulable=true 的行，
+// 因此新建账号若不显式打开开关，会「建好了但永远选不中」。
+func (s *AccountService) SetSchedulable(ctx context.Context, id int64, schedulable bool) error {
+	if err := s.accountRepo.SetSchedulable(ctx, id, schedulable); err != nil {
+		return fmt.Errorf("set account schedulable: %w", err)
+	}
+
+	return nil
+}
+
 // List 获取账号列表
 func (s *AccountService) List(ctx context.Context, params pagination.PaginationParams) ([]Account, *pagination.PaginationResult, error) {
 	accounts, pagination, err := s.accountRepo.List(ctx, params)
@@ -311,6 +325,60 @@ func (s *AccountService) ListByGroup(ctx context.Context, groupID int64) ([]Acco
 		return nil, fmt.Errorf("list accounts by group: %w", err)
 	}
 	return accounts, nil
+}
+
+// EnsureDolaGroup 返回一个可用的 dola 分组：优先复用已有的 dola 分组，
+// 没有就按名字建一个。
+//
+// 存在的理由：账号必须在分组内才会被调度，但 dola 的导入形态是
+// 「管理员只贴 cookie」（与 image2api 一致），没有选分组的入口。
+// 首次导入时如果系统里一个 dola 账号都没有，就自动建一个 dola 分组
+// 兜底，而不是让管理员先去分组管理手工建一个。
+//
+// 为什么用 PlatformDola 而不是 composite：composite 分组的视频路由
+// 只解析 openai / grok 目标平台（DetectModelPlatform），dola 模型名
+// 会被兜底分支吃掉并报「No eligible Grok media accounts」。dola 专用
+// 分组才能让 /v1/videos 落到 DolaVideo 网关。
+//
+// 名字冲突时按名字直接复用已有分组：运营可能已经手工建过同名分组，
+// 再建一个会让分组列表出现重复项。
+func (s *AccountService) EnsureDolaGroup(ctx context.Context, name string) (*Group, error) {
+	trimmed := strings.TrimSpace(name)
+	if trimmed == "" {
+		return nil, errors.New("group name is required")
+	}
+
+	groups, err := s.groupRepo.ListActive(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("list active groups: %w", err)
+	}
+
+	for idx := range groups {
+		if groups[idx].Platform == PlatformDola {
+			return &groups[idx], nil
+		}
+		if strings.TrimSpace(groups[idx].Name) == trimmed {
+			return &groups[idx], nil
+		}
+	}
+
+	group := &Group{
+		Name:        trimmed,
+		Description: "自动创建，用于承载 Dola 账号",
+		Platform:    PlatformDola,
+		Status:      StatusActive,
+		// 定价相关字段保持零值：管理员可在分组管理里按需调整。
+		RateMultiplier:   0,
+		SubscriptionType: SubscriptionTypeStandard,
+		// dola 只提供视频，不开放图像生成：避免分组看起来支持实际不存在的上游能力。
+		AllowImageGeneration: false,
+	}
+
+	if err := s.groupRepo.Create(ctx, group); err != nil {
+		return nil, fmt.Errorf("create group: %w", err)
+	}
+
+	return group, nil
 }
 
 // Update 更新账号

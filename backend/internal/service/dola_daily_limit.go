@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"log/slog"
 	"time"
 
 	"github.com/Wei-Shaw/sub2api/internal/provider/dola"
@@ -50,6 +51,120 @@ type dolaDailyQuotaState struct {
 // quotaExceeded 判断该账号当日是否已用尽。
 func (s dolaDailyQuotaState) quotaExceeded() bool {
 	return s.limit > 0 && s.used >= s.limit
+}
+
+// ── 账号 extra 里的额度标记键 ──
+//
+// 为什么落 extra 而不是只靠任务表统计：管理员在账号列表一眼要看出
+// 「这个号今天还剩几次」，不能每次点进去数任务行。
+const (
+	// dolaExtraKeyQuotaDay 是本次统计的 UTC 日期。
+	dolaExtraKeyQuotaDay = "dola_quota_day"
+	// dolaExtraKeyQuotaUsedMap 是各上游模型的已用次数，如 {"seedance_v2.0": 3}。
+	dolaExtraKeyQuotaUsedMap = "dola_quota_used"
+	// dolaExtraKeyQuotaLimitsMap 是各上游模型的每日上限。
+	dolaExtraKeyQuotaLimitsMap = "dola_quota_limits"
+	// dolaExtraKeyQuotaExhausted 标记当日是否已用尽。
+	dolaExtraKeyQuotaExhausted = "dola_quota_exhausted"
+	// dolaExtraKeyQuotaUpdatedAt 是最近一次统计时刻（Unix 秒）。
+	dolaExtraKeyQuotaUpdatedAt = "dola_quota_updated_at"
+)
+
+// dolaQuotaMarker 是 extra 里写入的每日额度快照，供账号列表展示。
+type dolaQuotaMarker struct {
+	// Day 是统计的 UTC 日期（YYYY-MM-DD）。
+	Day string
+	// Used 是各上游模型已用次数。
+	Used map[string]int
+	// Limits 是各上游模型每日上限。
+	Limits map[string]int
+	// Exhausted 是当日是否已用尽。
+	Exhausted bool
+}
+
+// dolaExtraMarker 把额度快照转成可写入 extra 的键值对。
+func dolaExtraMarker(marker dolaQuotaMarker) map[string]any {
+	used := make(map[string]any, len(marker.Used))
+	for model, count := range marker.Used {
+		used[model] = count
+	}
+
+	limits := make(map[string]any, len(marker.Limits))
+	for model, limit := range marker.Limits {
+		limits[model] = limit
+	}
+
+	return map[string]any{
+		dolaExtraKeyQuotaDay:       marker.Day,
+		dolaExtraKeyQuotaUsedMap:   used,
+		dolaExtraKeyQuotaLimitsMap: limits,
+		dolaExtraKeyQuotaExhausted: marker.Exhausted,
+		dolaExtraKeyQuotaUpdatedAt: time.Now().Unix(),
+	}
+}
+
+// loadDolaQuotaMarker 读取账号当日额度快照，写回 extra 供后台展示。
+//
+// 统计失败静默跳过：标记只是展示，缺失不该影响提交链路。
+// 跨天时 used 会重新从 0 开始（查询按 UTC 日切分），因此天然实现
+// 「第二天刷新」，不需要额外的重置任务。
+func loadDolaQuotaMarker(
+	ctx context.Context,
+	counter dolaDailyQuotaCounter,
+	writer dolaAccountExtraWriter,
+	accountID int64,
+	now time.Time,
+) {
+	if counter == nil || writer == nil {
+		return
+	}
+
+	day := dolaUsageDay(now)
+
+	queryCtx, cancel := context.WithTimeout(ctx, dolaQuotaQueryTimeout)
+	defer cancel()
+
+	counts, err := counter.DolaDailyUsageCounts(queryCtx, accountID, day)
+	if err != nil {
+		return
+	}
+
+	marker := dolaQuotaMarker{
+		Day:    day,
+		Used:   counts,
+		Limits: dolaDailyLimits,
+	}
+	for model, limit := range dolaDailyLimits {
+		if counts[model] >= limit {
+			marker.Exhausted = true
+
+			break
+		}
+	}
+
+	if err := writer.UpdateDolaCheckResult(ctx, accountID, dolaExtraMarker(marker)); err != nil {
+		slog.Warn("dola: 写回每日额度标记失败", "account_id", accountID, "err", err)
+	}
+}
+
+// RefreshQuotaMarkers 为一批账号刷新每日额度标记。
+//
+// 在账号池筛选之后调用：只给真正进入候选池的号写标记，
+// 避免每次提交都去扫整个账号表。
+func RefreshQuotaMarkers(
+	ctx context.Context,
+	counter dolaDailyQuotaCounter,
+	writer dolaAccountExtraWriter,
+	accounts []Account,
+	now time.Time,
+) {
+	if counter == nil || writer == nil {
+		return
+	}
+
+	for _, acc := range accounts {
+		loadDolaQuotaMarker(ctx, counter, writer, acc.ID, now)
+	}
 }
 
 // dolaQuotaQueryTimeout 是单次额度统计查询的上限。

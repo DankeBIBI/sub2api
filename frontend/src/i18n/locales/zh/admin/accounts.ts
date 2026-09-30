@@ -1064,6 +1064,9 @@ export default {
         credentialsRequired: '请完整填写 Cookie 与四项设备指纹',
         // ── 批量导入：只贴 cookie，其余服务端自动 ──
         importButtonLabel: '导入账号',
+        quotaExhausted: '今日额度已用完',
+        quotaResetsAtUtcMidnight: '次日 UTC 00:00 自动重置',
+        quotaDay: '统计日',
         importTitle: '导入 Dola 账号',
         importHint:
           '在 dola.com 登录后，把浏览器的 Cookie 请求头整行复制过来直接粘贴 —— 账号名、区域、代理、分组、设备指纹全部由服务端自动处理。一个号一条，粘几行就建几个账号，坏的那条不拖累其他条。',
