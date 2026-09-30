@@ -4188,18 +4188,8 @@ function clearDolaCredentials() {
   dolaProxyUrl.value = ''
 }
 
-// 平台切走时清掉 dola 凭据：cookie 属于上一个平台，留着只会在提交时被误发。
-watch(
-  () => form.platform,
-  (platform) => {
-    if (platform !== 'dola') {
-      clearDolaCredentials()
-    }
-  }
-)
-
 /**
- * 校验 dola 凭据：只校�� cookie 非空。
+ * 校验 dola 凭据：只校验 cookie 非空。
  *
  * 设备指纹由服务端生成，前端不参与；格式与风控态也由后端判定并给出
  * 可读原因，前端硬判只会给出「格式错误」这种没法定位的提示。
@@ -4207,6 +4197,7 @@ watch(
 function validateDolaCredentials(): boolean {
   return Boolean(dolaCookie.value.trim())
 }
+
 // 账号类型 / 协议变更时同步默认 base url。
 watch(accountMode, (mode, previousMode) => {
   if (!isCNPlatform.value) return
@@ -4644,6 +4635,20 @@ const form = reactive({
   group_ids: [] as number[],
   expires_at: null as number | null
 })
+
+// 平台切走时清掉 dola 凭据：cookie 属于上一个平台，留着只会在提交时被误发。
+//
+// 位置要紧跟 form 声明：watch 的 getter 默认立即执行一次，
+// 写在 form 之前会读到未初始化的变量，setup 直接抛
+// "Cannot access 'form' before initialization"，整个弹窗渲染失败。
+watch(
+  () => form.platform,
+  (platform) => {
+    if (platform !== 'dola') {
+      clearDolaCredentials()
+    }
+  }
+)
 
 // Helper to check if current type needs OAuth flow
 const isOAuthFlow = computed(() => {

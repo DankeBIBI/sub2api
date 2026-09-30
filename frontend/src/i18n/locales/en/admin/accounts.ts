@@ -987,7 +987,7 @@ export default {
         region: 'Region (region)',
         regionHint: 'Defaults to HK. dola is an overseas site; a wrong region or a domestic exit IP triggers risk control.',
         proxyUrl: 'Account proxy (proxy_url)',
-        proxyPlaceholder: 'http://user:pass@host:port or socks5://...',
+        proxyPlaceholder: "socks5://host:port or http://user:pass{'@'}host:port",
         proxyHint:
           'Leave empty to use the platform proxy. dola requires an overseas exit, and the account cookie is bound to the exit IP — changing IPs also triggers risk control.',
         check: 'Check account',

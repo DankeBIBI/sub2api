@@ -1057,7 +1057,7 @@ export default {
         region: '区域码（region）',
         regionHint: '默认 HK。dola 是海外站点，区域填错或走国内出口会被风控。',
         proxyUrl: '账号代理（proxy_url）',
-        proxyPlaceholder: 'http://user:pass@host:port 或 socks5://...',
+        proxyPlaceholder: "socks5://host:port 或 http://user:pass{'@'}host:port",
         proxyHint: '留空则用平台级代理。dola 必须走海外出口，且账号 Cookie 与出口 IP 绑定；换 IP 同样会触发风控。',
         regenerate: '生成设备指纹',
         regenerateHint: '重新生成会让上游看到「同一账号换了新设备」。只在首次录入或确认设备已失效时使用。',
