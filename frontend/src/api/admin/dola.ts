@@ -13,28 +13,53 @@ export type DolaRiskState = "clean" | "risk_controlled" | "unknown";
 
 /** 导入 / 更新 dola 账号的请求 */
 export interface ImportDolaCookieRequest {
-  /** 非空表示更新已有账号（覆盖 cookie，沿用原设备身份） */
+  /** 非空表示更新已有账号（覆盖 cookie，沿用原设备身份）；批量场景必须为 0 */
   account_id?: number;
-  /** 浏览器登录态 cookie 串 */
-  cookie: string;
-  /** 账号显示名；新建时必填 */
+  /** 待导入的 cookie 列表；多条 = 多个账号。空项会被跳过 */
+  cookies?: string[];
+  /** 单条导入的兼容字段；cookies 为空时用它 */
+  cookie?: string;
+  /** 新账号显示名前缀；留空由后端按 "Dola-N" 自动编号 */
+  name_prefix?: string;
+  /** 单条导入时的账号显示名；新建时必填 */
   name?: string;
   /** 区域码，空则 HK */
   region?: string;
   /** 账号级代理，空则用平台级 */
   proxy_url?: string;
-  /** 该账号所属分组 */
+  /** 这些账号所属分组；新建时至少要有一个才能被调度 */
   group_ids?: number[];
+}
+
+/** 单条 cookie 的导入明细 */
+export interface DolaImportItem {
+  /** 该条在请求里的序号（从 0 开始） */
+  index: number;
+  /** 最终落库的账号显示名 */
+  name: string;
+  /** 账号 id；本条失败时为 0 */
+  account_id: number;
+  /** true=新建，false=覆盖更新 */
+  created: boolean;
+  /** 本条是否成功 */
+  success: boolean;
+  risk_state: DolaRiskState;
+  /** 风控提示语（无风险时为空） */
+  risk_note: string;
+  /** 本条失败原因（成功时为空） */
+  error: string;
+  /** cookie 脱敏预览，便于核对行与号的对应关系 */
+  preview: string;
 }
 
 /** 导入结果 */
 export interface ImportDolaCookieResponse {
-  account_id: number;
-  /** true=新建，false=覆盖更新 */
-  created: boolean;
-  risk_state: DolaRiskState;
-  /** 风控提示语（无风险时为空） */
-  risk_note: string;
+  /** 有效 cookie 条数 */
+  total: number;
+  succeeded: number;
+  failed: number;
+  /** 逐条明细，顺序与请求一致 */
+  items: DolaImportItem[];
   /** 设备指纹由服务端生成 */
   device_generated: boolean;
   /** 已触发后台登录态探测 */

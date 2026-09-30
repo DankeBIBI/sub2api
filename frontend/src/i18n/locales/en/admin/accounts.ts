@@ -1002,6 +1002,28 @@ export default {
           'This cookie is risk-controlled: the login probe passes, but generation is rejected upstream. Sign in again in the browser and re-copy it.',
         importSuccess: 'Dola account imported; the device fingerprint was generated',
         importFailed: 'Failed to import the Dola account',
+        // ── Batch import: each cookie becomes one account ──
+        importTitle: 'Import Dola Accounts',
+        importHint:
+          'Paste one Cookie per account — **one line = one account**, each created independently so a bad one never blocks the rest. Accepts: one cookie per line, a cookie wrapped across lines, Chrome-exported JSON arrays, and a leading "Cookie:" prefix. Device fingerprints are generated server-side and every account gets its own login-state probe.',
+        importCookieLabel: 'Cookies (one or more)',
+        importCookiePlaceholder:
+          'One per line:\nsessionid=...; sid_guard=...; ...\nsessionid=...; sid_guard=...; ...',
+        detectedCount: 'Detected {count} account(s)',
+        invalidCount: '· {count} not a Dola cookie (will be skipped)',
+        notDolaCookie: 'Missing sessionid or sid_guard',
+        nameLabel: 'Account name',
+        cookieLabel: 'Cookie',
+        namePrefixLabel: 'Name prefix',
+        namePrefixPlaceholder: 'Dola',
+        namePrefixHint:
+          'Defaults to "Dola". Names are auto-numbered as prefix-1, prefix-2, … and never collide with existing accounts.',
+        doImport: 'Start import',
+        importing: 'Importing…',
+        importAgain: 'Import more',
+        groupRequired: 'Pick at least one group (accounts must belong to a group to be scheduled)',
+        importSummary: '{total} total · {succeeded} succeeded · {failed} failed',
+        importFailedOne: 'Item {index} failed: {error}',
       },
       bedrockRegionRequired: 'Please select AWS Region',
       bedrockSessionTokenHint: 'Optional, for temporary credentials',
