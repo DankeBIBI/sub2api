@@ -41,6 +41,105 @@ func NewDolaVideoHandler(
 	}
 }
 
+// dolaVideoSubmitParams 是 POST /v1/videos 归一化后的提交参数。
+//
+// 为什么要归一化：OpenAI SDK 发 JSON，浏览器 FormData 发 multipart，
+// 两者字段名一致但载体不同。归一到这里后，下游只面对一种结构。
+type dolaVideoSubmitParams struct {
+	Model           string
+	Prompt          string
+	DurationSeconds int
+	Size            string
+}
+
+// dolaVideoSubmitError 是提交体解析失败。
+type dolaVideoSubmitError struct {
+	status  int
+	message string
+}
+
+// dolaMultipartMemoryLimit 是 multipart 表单的内存上限。
+//
+// 与 image2api 的 /v1/videos 一致取 256MB：dola 不收参考资产，
+// 留出余量是为了兼容带参考图的客户端，不要因上限拒绝合法请求。
+const dolaMultipartMemoryLimit = 256 << 20
+
+// readVideoSubmitParams 解析提交体，兼容 JSON 与 multipart/form-data。
+func (h *DolaVideoHandler) readVideoSubmitParams(c *gin.Context) (dolaVideoSubmitParams, *dolaVideoSubmitError) {
+	contentType := c.GetHeader("Content-Type")
+	if strings.HasPrefix(strings.ToLower(contentType), "multipart/form-data") {
+		return readVideoSubmitParamsFromForm(c)
+	}
+
+	body, err := pkghttputil.ReadRequestBodyWithPrealloc(c.Request)
+	if err != nil {
+		if maxErr, maxOK := extractMaxBytesError(err); maxOK {
+			return dolaVideoSubmitParams{}, &dolaVideoSubmitError{
+				status:  http.StatusRequestEntityTooLarge,
+				message: buildBodyTooLargeMessage(maxErr.Limit),
+			}
+		}
+
+		return dolaVideoSubmitParams{}, &dolaVideoSubmitError{
+			status:  http.StatusBadRequest,
+			message: "Failed to read request body",
+		}
+	}
+	if len(body) == 0 {
+		return dolaVideoSubmitParams{}, &dolaVideoSubmitError{
+			status:  http.StatusBadRequest,
+			message: "Request body is empty",
+		}
+	}
+
+	// 时长可能以 number 或 string 两种形态出现（OpenAI SDK 用 number，
+	// 表单化后必然是 string），两者都要能解析。
+	duration := gjson.GetBytes(body, "seconds").Int()
+	if duration == 0 {
+		duration = gjson.GetBytes(body, "duration").Int()
+	}
+
+	return dolaVideoSubmitParams{
+		Model:           strings.TrimSpace(gjson.GetBytes(body, "model").String()),
+		Prompt:          gjson.GetBytes(body, "prompt").String(),
+		DurationSeconds: int(duration),
+		Size:            strings.TrimSpace(gjson.GetBytes(body, "size").String()),
+	}, nil
+}
+
+// readVideoSubmitParamsFromForm 解析 multipart 表单提交。
+//
+// 文件字段（image[] / video[] / audio[] 等）刻意不读：dola 上游不收参考
+// 资产，读进来只会白占内存。字段解析失败要报错而不是静默忽略 ——
+// 静默忽略会让「参数写错」表现为「model is required」，无从排查。
+func readVideoSubmitParamsFromForm(c *gin.Context) (dolaVideoSubmitParams, *dolaVideoSubmitError) {
+	if err := c.Request.ParseMultipartForm(dolaMultipartMemoryLimit); err != nil {
+		return dolaVideoSubmitParams{}, &dolaVideoSubmitError{
+			status:  http.StatusBadRequest,
+			message: "invalid multipart form",
+		}
+	}
+
+	duration, convErr := strconv.Atoi(strings.TrimSpace(firstNonEmpty(
+		c.PostForm("seconds"),
+		c.PostForm("duration"),
+	)))
+	if convErr != nil || duration <= 0 {
+		// 解析不出来按未提供处理：Submit 侧会按模型默认值归一，
+		// 报「duration 非法」反而会拦住本来能正常出片的请求。
+		duration = 0
+	}
+
+	return dolaVideoSubmitParams{
+		Model:           strings.TrimSpace(c.PostForm("model")),
+		Prompt:          c.PostForm("prompt"),
+		DurationSeconds: duration,
+		Size:            strings.TrimSpace(c.PostForm("size")),
+	}, nil
+}
+
+// firstNonEmpty 已在 auth_linuxdo_oauth.go 定义，此处直接复用。
+
 // DolaVideoGeneration 处理 POST /v1/videos。
 //
 // 语义与 OpenAI Videos API 一致：立即返回 queued/in_progress 的任务对象，
@@ -60,43 +159,35 @@ func (h *DolaVideoHandler) DolaVideoGeneration(c *gin.Context) {
 		return
 	}
 
-	body, err := pkghttputil.ReadRequestBodyWithPrealloc(c.Request)
-	if err != nil {
-		if maxErr, maxOK := extractMaxBytesError(err); maxOK {
-			h.writeError(c, http.StatusRequestEntityTooLarge, "invalid_request_error", buildBodyTooLargeMessage(maxErr.Limit))
-			return
-		}
-		h.writeError(c, http.StatusBadRequest, "invalid_request_error", "Failed to read request body")
+	// 提交体有两种形态，都要支持（与 image2api 的 /v1/videos 对齐）：
+	//   - application/json：OpenAI SDK / curl -d
+	//   - multipart/form-data：浏览器 FormData（infinite-canvas 等画布前端）
+	// 直接按 JSON 解析会让表单提交全部落到「model is required」，
+	// 而这个错误信息完全指不到真实原因。
+	params, parseErr := h.readVideoSubmitParams(c)
+	if parseErr != nil {
+		h.writeError(c, parseErr.status, "invalid_request_error", parseErr.message)
 
 		return
 	}
-	if len(body) == 0 {
-		h.writeError(c, http.StatusBadRequest, "invalid_request_error", "Request body is empty")
-		return
-	}
 
-	model := strings.TrimSpace(gjson.GetBytes(body, "model").String())
+	model := params.Model
 	if model == "" {
 		h.writeError(c, http.StatusBadRequest, "invalid_request_error", "model is required")
 		return
 	}
 
-	prompt := gjson.GetBytes(body, "prompt").String()
+	prompt := params.Prompt
 	if strings.TrimSpace(prompt) == "" {
 		h.writeError(c, http.StatusBadRequest, "invalid_request_error", "prompt is required")
 		return
 	}
 
-	// 时长可能以 number 或 string 两种形态出现（OpenAI SDK 用 number，
-	// 部分客户端表单化后是 string），两者都要能解析。
-	duration := gjson.GetBytes(body, "seconds").Int()
-	if duration == 0 {
-		duration = gjson.GetBytes(body, "duration").Int()
-	}
+	duration := params.DurationSeconds
 
 	// 画幅：显式给了却解析不出来时必须报错，不能静默回落。
 	// 静默回落会让用户传 size=1024x768 却拿到 16:9 的成片，且无任何提示。
-	rawSize := strings.TrimSpace(gjson.GetBytes(body, "size").String())
+	rawSize := params.Size
 	ratio := ""
 	if rawSize != "" {
 		ratio = dolaRatioFromSize(rawSize)
