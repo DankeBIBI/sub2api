@@ -793,7 +793,10 @@ export default {
         field_platform: 'Client platform',
         field_offerIdHint: 'OfferID from the WeChat MP console → Virtual Payment → Basic settings.',
         field_appKeyHint: 'The production AppKey from the same page; the server uses it to compute paySig.',
-        field_productsHint: 'JSON map: the key is the amount in fen, the value is the product ID from the console product list, e.g. {"500":"product-id-1"}. Only mapped tiers appear on the recharge page. Note: product prices are fixed in the WeChat console, so the recharge fee rate for this channel must be 0.',
+        // Braces need vue-i18n's literal syntax {'…'}. Written bare as
+        // {"500":"product-id-1"} the compiler reads them as a message placeholder
+        // and throws "Invalid token in placeholder", so this hint never renders.
+        field_productsHint: 'JSON map: the key is the amount in fen, the value is the product ID from the console product list, e.g. {\'{"500":"product-id-1"}\'}. Only mapped tiers appear on the recharge page. Note: product prices are fixed in the WeChat console, so the recharge fee rate for this channel must be 0.',
         field_envHint: 'Always 0 for production.',
         field_platformHint: 'Optional client platform flag; try android or ios if WeChat rejects signData.',
         field_cid: 'Channel ID',

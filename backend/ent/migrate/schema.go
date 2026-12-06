@@ -893,6 +893,8 @@ var (
 		{Name: "poll_failures", Type: field.TypeInt, Default: 0},
 		{Name: "billed", Type: field.TypeBool, Default: false},
 		{Name: "billed_at", Type: field.TypeTime, Nullable: true, SchemaType: map[string]string{"postgres": "timestamptz"}},
+		{Name: "reversed", Type: field.TypeBool, Default: false},
+		{Name: "reversed_at", Type: field.TypeTime, Nullable: true, SchemaType: map[string]string{"postgres": "timestamptz"}},
 		{Name: "user_deleted_at", Type: field.TypeTime, Nullable: true, SchemaType: map[string]string{"postgres": "timestamptz"}},
 		{Name: "created_at", Type: field.TypeTime, SchemaType: map[string]string{"postgres": "timestamptz"}},
 		{Name: "updated_at", Type: field.TypeTime, SchemaType: map[string]string{"postgres": "timestamptz"}},
@@ -912,7 +914,7 @@ var (
 			{
 				Name:    "dolavideotask_user_id_created_at",
 				Unique:  false,
-				Columns: []*schema.Column{DolaVideoTasksColumns[2], DolaVideoTasksColumns[29]},
+				Columns: []*schema.Column{DolaVideoTasksColumns[2], DolaVideoTasksColumns[31]},
 			},
 			{
 				Name:    "dolavideotask_account_id_status",

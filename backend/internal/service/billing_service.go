@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"log/slog"
 	"math"
 	"strings"
 	"sync"
@@ -224,6 +225,15 @@ func resolvedChannelTimeMultiplier(resolved *ResolvedPricing, at time.Time) floa
 // ErrModelPricingUnavailable indicates that none of the configured pricing
 // sources can price the requested model.
 var ErrModelPricingUnavailable = errors.New("pricing not found")
+
+// ErrVideoPriceNotConfigured 表示视频模型在分组覆盖价、代码内置价卡里都找不到
+// 每秒单价。
+//
+// 视频计价**不做任何兜底**。历史实现会掉进 getDefaultImagePrice，把图片单价
+// ($0.134×1.5=$0.201/秒) 当成视频每秒价收走：这是一个凭空造出来的价格，量级还
+// 偏大（真实 dola/grok 视频是 $0.05-0.4/秒），会直接误伤用户余额。宁可少收并
+// 报警，也不能按一个编造的价格扣钱。
+var ErrVideoPriceNotConfigured = errors.New("video price not configured")
 
 // ---- DeepSeek 官方低谷价（$/token，2026-08-23 起生效）----
 // Source: https://api-docs.deepseek.com/quick_start/pricing
@@ -1944,21 +1954,48 @@ func (s *BillingService) CalculateImageCost(model string, imageSize string, imag
 	}
 }
 
-// CalculateVideoCost 计算视频生成费用（按秒计费，与 xAI 口径一致）。
-// model: 请求的模型名称（用于获取默认价格）
+// CalculateVideoCost 计算视频生成费用（按秒计费）。
+// model: 请求的模型名称（用于获取默认价格与该模型的时长上限）
 // resolution: 视频分辨率 "480p", "720p", "1080p"
 // videoCount: 生成的视频数量
-// durationSeconds: 单个视频时长（秒），<=0 时按上游默认时长计
+// durationSeconds: 单个视频时长（秒），<=0 时按该模型的上游默认时长计
 // groupConfig: 分组配置的每秒价格（可能为 nil，表示使用默认值）
 // rateMultiplier: 费率倍数
+//
+// 签名刻意保持返回单个 *CostBreakdown：既有的上层调用方按这个形状接线。
+// 价格无法确定时返回**零费用**并打 Error（见 videoPriceAlertText），
+// 而不是回落到图片价。需要区分「定价缺失」的调用方请用
+// CalculateVideoCostWithError。
 func (s *BillingService) CalculateVideoCost(model string, resolution string, videoCount int, durationSeconds int, groupConfig *VideoPriceConfig, rateMultiplier float64) *CostBreakdown {
+	breakdown, err := s.CalculateVideoCostWithError(model, resolution, videoCount, durationSeconds, groupConfig, rateMultiplier)
+	if err != nil {
+		slog.Error(videoPriceAlertText(err),
+			"model", model,
+			"resolution", resolution,
+			"video_count", videoCount,
+			"duration_seconds", durationSeconds,
+		)
+		// 零费用而非编造价格：宁可漏收并报警，也不能按一个凭空的价格扣用户钱。
+		// 必须返回非 nil：上层 usage 记录路径有无保护的 cost.TotalCost 解引用。
+		return &CostBreakdown{BillingMode: string(BillingModeVideo)}
+	}
+	return breakdown
+}
+
+// CalculateVideoCostWithError 与 CalculateVideoCost 口径完全相同，但在无法为该
+// 模型定出每秒价时返回 ErrVideoPriceNotConfigured，供需要向上冒泡失败的调用方使用。
+func (s *BillingService) CalculateVideoCostWithError(model string, resolution string, videoCount int, durationSeconds int, groupConfig *VideoPriceConfig, rateMultiplier float64) (*CostBreakdown, error) {
 	if videoCount <= 0 {
-		return &CostBreakdown{}
+		return &CostBreakdown{}, nil
 	}
 	resolution = NormalizeVideoBillingResolutionOrDefault(resolution)
-	durationSeconds = NormalizeVideoBillingDurationSecondsOrDefault(durationSeconds)
+	// 时长上限/默认值按模型取：dola 卖 30 秒，用 xAI 的 15 秒上限会少收 50%。
+	durationSeconds = NormalizeVideoBillingDurationSecondsOrDefaultForModel(model, durationSeconds)
 
-	perSecondPrice := s.getVideoUnitPrice(model, resolution, groupConfig)
+	perSecondPrice, err := s.getVideoUnitPrice(model, resolution, groupConfig)
+	if err != nil {
+		return nil, err
+	}
 	totalCost := perSecondPrice * float64(durationSeconds) * float64(videoCount)
 
 	if rateMultiplier < 0 {
@@ -1970,7 +2007,18 @@ func (s *BillingService) CalculateVideoCost(model string, resolution string, vid
 		TotalCost:   totalCost,
 		ActualCost:  actualCost,
 		BillingMode: string(BillingModeVideo),
-	}
+	}, nil
+}
+
+// videoPriceAlertText 生成给运营看的处置指引：说清楚要配哪个键，
+// 而不是只丢一句 "pricing not found"。
+func videoPriceAlertText(err error) string {
+	return "[Billing][ALERT] 视频模型缺少每秒单价，本次请求按 0 计费（未扣费）。" +
+		"计费单价缺失时不做任何兜底，避免按图片单价误扣用户余额。" +
+		"请为该模型配置分组视频价：在分组设置里填写「视频模型价格」" +
+		"（video_model_prices，形如 {\"<model>\":{\"480p\":0.05,\"720p\":0.07,\"1080p\":0.12}}），" +
+		"或填写该分组的扁平档位价 video_price_480p / video_price_720p / video_price_1080p。" +
+		" err=" + err.Error()
 }
 
 // getImageUnitPrice 获取图片单价
@@ -1997,24 +2045,24 @@ func (s *BillingService) getImageUnitPrice(model string, imageSize string, group
 	return s.getDefaultImagePrice(model, imageSize)
 }
 
-func (s *BillingService) getVideoUnitPrice(model string, resolution string, groupConfig *VideoPriceConfig) float64 {
+func (s *BillingService) getVideoUnitPrice(model string, resolution string, groupConfig *VideoPriceConfig) (float64, error) {
 	// Order: (a) per-model map (b) flat group video_price_* (c) model-aware code defaults.
 	if groupConfig != nil {
 		if price := LookupVideoModelPrice(groupConfig.ModelPrices, model, resolution); price != nil {
-			return *price
+			return *price, nil
 		}
 		switch NormalizeVideoBillingResolutionOrDefault(resolution) {
 		case VideoBillingResolution480P:
 			if groupConfig.Price480P != nil {
-				return *groupConfig.Price480P
+				return *groupConfig.Price480P, nil
 			}
 		case VideoBillingResolution720P:
 			if groupConfig.Price720P != nil {
-				return *groupConfig.Price720P
+				return *groupConfig.Price720P, nil
 			}
 		case VideoBillingResolution1080P:
 			if groupConfig.Price1080P != nil {
-				return *groupConfig.Price1080P
+				return *groupConfig.Price1080P, nil
 			}
 		}
 	}
@@ -2054,16 +2102,20 @@ func (s *BillingService) getDefaultImagePrice(model string, imageSize string) fl
 	return basePrice
 }
 
-func (s *BillingService) getDefaultVideoPrice(model string, resolution string) float64 {
+// getDefaultVideoPrice 返回代码内置的视频每秒价卡。
+//
+// 找不到就是找不到：返回 ErrVideoPriceNotConfigured 交由调用方报警，
+// 绝不像历史实现那样回落到 getDefaultImagePrice —— 那会把图片单价当成
+// 视频每秒价凭空扣给用户。
+func (s *BillingService) getDefaultVideoPrice(model string, resolution string) (float64, error) {
 	if price, ok := getDefaultGrokImagineVideoPrice(model, resolution); ok {
-		return price
+		return price, nil
 	}
 
-	// The bundled LiteLLM schema does not expose an output video generation price.
-	// Keep the historical model default as the fallback (interpreted as a per-second
-	// rate; today only Grok models reach video billing, so this path is a safety net),
-	// while letting group-level video prices override it independently from image prices.
-	return s.getDefaultImagePrice(model, ImageBillingSize2K)
+	// The bundled LiteLLM schema does not expose an output video generation price,
+	// so any model outside the grok-imagine-video* rate card must be priced by the
+	// operator. Inventing one here silently overcharges users; refuse instead.
+	return 0, fmt.Errorf("%w: model=%q resolution=%q", ErrVideoPriceNotConfigured, model, resolution)
 }
 
 func getDefaultGrokImagineImagePrice(model string, imageSize string) (float64, bool) {

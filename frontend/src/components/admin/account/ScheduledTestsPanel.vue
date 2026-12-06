@@ -221,10 +221,7 @@
               <Icon
                 name="chevronDown"
                 size="sm"
-                :class="[
-                  'text-gray-400 transition-transform duration-200',
-                  expandedPlanId === plan.id ? 'rotate-180' : ''
-                ]"
+                :class="[ 'text-gray-400 transition-transform duration-200', expandedPlanId === plan.id ? 'rotate-180' : '' ]"
               />
             </div>
           </div>
@@ -370,14 +367,7 @@
                   <div class="flex items-center gap-2">
                     <!-- Status Badge -->
                     <span
-                      :class="[
-                        'inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium',
-                        result.status === 'success'
-                          ? 'bg-green-100 text-green-700 dark:bg-green-500/20 dark:text-green-400'
-                          : result.status === 'running'
-                            ? 'bg-blue-100 text-blue-700 dark:bg-blue-500/20 dark:text-blue-400'
-                            : 'bg-red-100 text-red-700 dark:bg-red-500/20 dark:text-red-400'
-                      ]"
+                      :class="[ 'inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium', result.status === 'success' ? 'bg-green-100 text-green-700 dark:bg-green-500/20 dark:text-green-400' : result.status === 'running' ? 'bg-blue-100 text-blue-700 dark:bg-blue-500/20 dark:text-blue-400' : 'bg-red-100 text-red-700 dark:bg-red-500/20 dark:text-red-400' ]"
                     >
                       {{
                         result.status === 'success'
@@ -410,10 +400,7 @@
                     <Icon
                       name="chevronDown"
                       size="sm"
-                      :class="[
-                        'inline transition-transform duration-200',
-                        expandedResultIds.has(result.id) ? 'rotate-180' : ''
-                      ]"
+                      :class="[ 'inline transition-transform duration-200', expandedResultIds.has(result.id) ? 'rotate-180' : '' ]"
                     />
                   </div>
                   <pre
@@ -430,10 +417,7 @@
                     <Icon
                       name="chevronDown"
                       size="sm"
-                      :class="[
-                        'inline transition-transform duration-200',
-                        expandedResultIds.has(result.id) ? 'rotate-180' : ''
-                      ]"
+                      :class="[ 'inline transition-transform duration-200', expandedResultIds.has(result.id) ? 'rotate-180' : '' ]"
                     />
                   </div>
                   <pre

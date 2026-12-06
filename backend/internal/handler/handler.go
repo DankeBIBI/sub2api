@@ -71,6 +71,10 @@ type Handlers struct {
 	AsyncImage       *AsyncImageHandler
 	BatchImage       *BatchImageHandler
 	DolaVideo        *DolaVideoHandler
+	// UserDola 是 dola 额度的**用户侧**入口（会话 JWT）。
+	// 与 DolaVideo 拆成两个 handler：前者给面板/小程序（登录态），
+	// 后者给网关客户端（API Key），额度计算共用 DolaVideoService。
+	UserDola *UserDolaHandler
 }
 
 // BuildInfo contains build-time information

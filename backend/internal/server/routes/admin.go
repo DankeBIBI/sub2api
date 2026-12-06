@@ -367,6 +367,26 @@ func registerAccountRoutes(admin *gin.RouterGroup, h *handler.Handlers, stepUpAu
 		// dola：服务端生成设备指纹，管理员只贴 cookie（形态对齐 image2api）
 		accounts.POST("/dola/import-cookie", h.Admin.Dola.ImportCookie)
 		accounts.POST("/:id/dola/check", h.Admin.Dola.CheckAccount)
+		// dola 视频计费冲正（退款）。
+		// 必须挂在 accounts 组**之外**：/:id 是通配段，
+		// 放这里会被 accounts.GET("/:id") 之类抢走匹配。
+		dolaVideos := admin.Group("/dola/videos")
+		{
+			// 全额冲正已计费的视频任务；幂等，重复调用 AlreadyReversed=true。
+			dolaVideos.POST("/:task_id/reverse", h.Admin.Dola.ReverseTask)
+		}
+
+		// dola 集中管理：任务列表 + 批量按 id 取。
+		// 与账号管理平级独立成组，因为「视频任务」是 dola 独有的运营对象，
+		// 挂在 accounts 下面会被 /:id 通配段干扰，也会让账号页承担不属于它的职责。
+		dolaAdmin := admin.Group("/dola")
+		{
+			dolaAdmin.GET("/tasks", h.Admin.Dola.ListTasks)
+			// by-ids 必须注册在 /tasks 之后且是静态段，不会与 /tasks 冲突。
+			dolaAdmin.GET("/tasks/by-ids", h.Admin.Dola.GetTasksByIDs)
+			// 账号级额度概览：管理员排障用，用户侧看不到这一层。
+			dolaAdmin.GET("/capacity-overview", h.Admin.Dola.GetCapacityOverview)
+		}
 		accounts.GET("/:id", h.Admin.Account.GetByID)
 		accounts.POST("", h.Admin.Account.Create)
 		accounts.POST("/:id/duplicate", h.Admin.Account.Duplicate)

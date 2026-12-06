@@ -399,7 +399,9 @@ func (s *OpenAIGatewayService) RecordUsage(ctx context.Context, input *OpenAIRec
 	if isVideoUsage {
 		usageLog.VideoCount = result.VideoCount
 		usageLog.VideoResolution = optionalTrimmedStringPtr(NormalizeVideoBillingResolutionOrDefault(result.VideoResolution))
-		videoDurationSeconds := NormalizeVideoBillingDurationSecondsOrDefault(result.VideoDurationSeconds)
+		// 必须按模型归一化：dola 卖 30 秒档，用 xAI 的 15 秒上限会把 30 秒的
+		// 出片记成 15 秒，进而让下面的计费按 15 秒收钱（少收 50%）。
+		videoDurationSeconds := NormalizeVideoBillingDurationSecondsOrDefaultForModel(result.BillingModel, result.VideoDurationSeconds)
 		usageLog.VideoDurationSeconds = &videoDurationSeconds
 	}
 	if cost != nil {
@@ -790,7 +792,9 @@ func (s *OpenAIGatewayService) calculateOpenAIVideoCost(
 		videoCount = 1
 	}
 	resolution := NormalizeVideoBillingResolutionOrDefault(result.VideoResolution)
-	durationSeconds := NormalizeVideoBillingDurationSecondsOrDefault(result.VideoDurationSeconds)
+	// 计费时长按模型归一化，不要用 xAI 的 15 秒上限：dola-seedance-2.5 卖到 30 秒，
+	// 在这里被砍成 15 秒会让整条视频只收一半的钱。
+	durationSeconds := NormalizeVideoBillingDurationSecondsOrDefaultForModel(billingModel, result.VideoDurationSeconds)
 	resolved := s.resolveOpenAIChannelPricing(ctx, billingModel, apiKey)
 	if resolved != nil && resolved.Source == PricingSourceGroup && resolved.Mode == BillingModeVideo {
 		gid := apiKey.Group.ID

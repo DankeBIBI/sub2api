@@ -17,12 +17,7 @@
       />
     </div>
     <div
-      :class="[
-        'grid max-h-32 grid-cols-2 gap-1 overflow-y-auto p-2',
-        isSearchable
-          ? 'rounded-b-lg border border-t-0 border-gray-200 bg-gray-50 dark:border-dark-600 dark:bg-dark-800'
-          : 'rounded-lg border border-gray-200 bg-gray-50 dark:border-dark-600 dark:bg-dark-800'
-      ]"
+      :class="[ 'grid max-h-32 grid-cols-2 gap-1 overflow-y-auto p-2', isSearchable ? 'rounded-b-lg border border-t-0 border-gray-200 bg-gray-50 dark:border-dark-600 dark:bg-dark-800' : 'rounded-lg border border-gray-200 bg-gray-50 dark:border-dark-600 dark:bg-dark-800' ]"
     >
       <label
         v-for="group in filteredGroups"

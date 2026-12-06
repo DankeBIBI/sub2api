@@ -118,6 +118,10 @@ var auditSensitiveReads = map[string]string{
 	"GET /api/v1/admin/groups/:id/api-keys":       "admin.groups.api_keys.read",
 	"GET /api/v1/admin/backups/s3-config":         "admin.backups.s3_config.read",
 	"GET /api/v1/admin/data-management/s3/config": "admin.data_management.s3_config.read",
+	// dola 任务列表会带出**任意用户**的提示词预览与上游原始错误文案。
+	// 提示词是用户生成内容，可能含 PII，与「读他人凭据」同属需留痕的读取。
+	"GET /api/v1/admin/dola/tasks":        "admin.dola.tasks.read",
+	"GET /api/v1/admin/dola/tasks/by-ids": "admin.dola.tasks.read",
 }
 
 // auditActionOverrides 变更类请求的动作名精确映射（未命中时自动推导）。

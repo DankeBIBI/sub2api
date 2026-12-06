@@ -52,21 +52,31 @@ export default {
           900: '#1d1b20', // surface-container-low (暗)
           950: '#141218' // surface (暗)
         },
+        // ============================================================
         // M3 暗色模式 surface 层级 + 文字/描边角色
-        // 500/600 = 暗色 outline / outline-variant, 400 = on-surface-variant
-        // 700-950 = 暗色 surface-container 阶梯(由浅到深 = 层级由低到高)
+        //
+        // ⚠️ 使用规则:数字越大 = 颜色越深(与 Tailwind 常规直觉一致)
+        //    50       = on-surface(主文字,最亮)      #E6E0E9
+        //    100-400  = on-surface-variant / outline 家族(次要文字与描边)
+        //    500-600  = outline / outline-variant(描边)
+        //    700      = surface-container-highest(hover / 软描边)
+        //    800      = surface-container-high(卡片 / 输入框)
+        //    900      = surface-container-low(页面背景)
+        //    950      = surface(最深底色)
+        // 本阶梯刻意保持与改造前一致的数值语义,避免影响 300+ 存量调用点。
+        // ============================================================
         dark: {
-          50: '#e6e0e9', // 暗色 surface-container-highest
-          100: '#cac4d0', // 暗色 on-surface-variant
-          200: '#938f99', // 暗色 outline
-          300: '#79747e',
-          400: '#cac4d0', // 暗色次要文字 on-surface-variant
-          500: '#938f99', // 暗色 outline
-          600: '#49454f', // 暗色 outline-variant(常规描边)
-          700: '#36343b', // 暗色 surface-container-highest(hover / 软描边)
-          800: '#2b2930', // 暗色 surface-container-high(卡片 / 输入框)
-          900: '#1d1b20', // 暗色 surface-container-low(页面背景)
-          950: '#141218' // 暗色 surface(最深)
+          50: '#e6e0e9', // on-surface(主文字,最亮)
+          100: '#cac4d0', // on-surface-variant(次要文字)
+          200: '#938f99', // outline(强描边)
+          300: '#79747e', // outline 过渡
+          400: '#cac4d0', // on-surface-variant(次要文字)
+          500: '#938f99', // outline(次要描边 / 弱图标)
+          600: '#49454f', // outline-variant(常规描边)
+          700: '#36343b', // surface-container-highest(hover / 软描边)
+          800: '#2b2930', // surface-container-high(卡片 / 输入框)
+          900: '#1d1b20', // surface-container-low(页面背景)
+          950: '#141218' // surface(最深底色)
         },
         // M3 语义角色(直接按官方 token 名暴露,供新组件引用)
         // ============================================================
@@ -159,14 +169,36 @@ export default {
         // 历史 key:顶栏/吸顶元素,弱化投影贴合 M3 surface 扁平化
         'inner-glow': 'inset 0 1px 0 rgb(255 255 255 / 0.05)'
       },
+      // ============================================================
+      // M3 不使用彩色渐变作为主视觉(禁止项)。
+      // 保留以下 key 名仅为兼容 68 个文件的历史调用点,取值改为
+      // 「单一主色的极弱晕染」,视觉上等价于 M3 的 surface tint,
+      // 既不会呈现彩虹渐变,也不会让调用方编译失败。
+      // ============================================================
       backgroundImage: {
         'gradient-radial': 'radial-gradient(var(--tw-gradient-stops))',
-        'gradient-primary': 'linear-gradient(135deg, #14b8a6 0%, #0d9488 100%)',
-        'gradient-dark': 'linear-gradient(135deg, #1e293b 0%, #0f172a 100%)',
-        'gradient-glass':
-          'linear-gradient(135deg, rgba(255,255,255,0.1) 0%, rgba(255,255,255,0.05) 100%)',
+        // M3 surface tint:主色 4% 晕染,替代原 135° 彩色渐变
+        'gradient-primary': 'linear-gradient(135deg, #f6edff 0%, #eaddff 100%)',
+        'gradient-dark': 'linear-gradient(135deg, #1d1b20 0%, #141218 100%)',
+        'gradient-glass': 'linear-gradient(135deg, rgba(255,255,255,0.72) 0%, rgba(247,242,250,0.72) 100%)',
+        // 原 mesh 三色 radial 光斑(M3 禁止)→ 改为单一主色极弱晕染,保留装饰层功能
         'mesh-gradient':
-          'radial-gradient(at 40% 20%, rgba(20, 184, 166, 0.12) 0px, transparent 50%), radial-gradient(at 80% 0%, rgba(6, 182, 212, 0.08) 0px, transparent 50%), radial-gradient(at 0% 50%, rgba(20, 184, 166, 0.08) 0px, transparent 50%)'
+          'radial-gradient(at 40% 20%, rgba(103, 80, 164, 0.04) 0px, transparent 50%), radial-gradient(at 80% 0%, rgba(103, 80, 164, 0.03) 0px, transparent 50%), radial-gradient(at 0% 50%, rgba(103, 80, 164, 0.03) 0px, transparent 50%)'
+      },
+      // ============================================================
+      // M3 圆角 —— Shape Scale
+      // 保留 Tailwind 默认阶梯名(避免破坏既有 rounded-* 调用),
+      // 另加 M3 语义 key(xs/sm/md/lg/xl/full)供新组件使用。
+      // ============================================================
+      borderRadius: {
+        '4xl': '2rem',
+        // M3 shape scale
+        'm3-xs': '4px', // checkbox / 小角标
+        'm3-sm': '8px', // chip / switch track 辅助
+        'm3-md': '12px', // 菜单 / 输入框(Filled Text Field)
+        'm3-lg': '16px', // FAB / 卡片(Card / FAB)
+        'm3-xl': '28px', // Dialog / Bottom Sheet
+        'm3-full': '9999px' // 按钮 / 胶囊
       },
       animation: {
         'fade-in': 'fadeIn 0.3s ease-out',
@@ -203,16 +235,14 @@ export default {
           '0%': { backgroundPosition: '-200% 0' },
           '100%': { backgroundPosition: '200% 0' }
         },
+        // M3 emphasized easing(cubic-bezier(0.2, 0, 0, 1)),用于强调型过渡
         glow: {
-          '0%': { boxShadow: '0 0 20px rgba(20, 184, 166, 0.25)' },
-          '100%': { boxShadow: '0 0 30px rgba(20, 184, 166, 0.4)' }
+          '0%': { boxShadow: '0 2px 3px 0 rgb(0 0 0 / 0.30), 0 6px 10px 4px rgb(0 0 0 / 0.15)' },
+          '100%': { boxShadow: '0 4px 5px 0 rgb(0 0 0 / 0.30), 0 8px 12px 6px rgb(0 0 0 / 0.15)' }
         }
       },
       backdropBlur: {
         xs: '2px'
-      },
-      borderRadius: {
-        '4xl': '2rem'
       }
     }
   },

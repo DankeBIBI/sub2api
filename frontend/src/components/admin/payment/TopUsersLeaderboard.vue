@@ -19,10 +19,7 @@
         >
           <div class="flex items-center gap-3">
             <span
-              :class="[
-                'flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold',
-                rankClass(idx),
-              ]"
+              :class="[ 'flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold', rankClass(idx), ]"
             >
               {{ idx + 1 }}
             </span>

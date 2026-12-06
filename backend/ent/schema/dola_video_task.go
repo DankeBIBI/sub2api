@@ -93,6 +93,17 @@ func (DolaVideoTask) Fields() []ent.Field {
 		// billed 标记是否已结算，防止 content 端点重复观测时二次扣费。
 		field.Bool("billed").Default(false),
 		field.Time("billed_at").Optional().Nillable().SchemaType(map[string]string{dialect.Postgres: "timestamptz"}),
+		// reversed 标记已结算的计费是否被冲正（管理员退款）。
+		//
+		// 为什么需要独立标记而不是复用 billed：两者的语义正交。
+		// billed=true & reversed=false 是正常已结算；
+		// billed=true & reversed=true 是「收过又退掉」。
+		// 如果退款只是把 billed 置回 false，任务就会退化成「从未计费」，
+		// 补扣清扫器会把它当成漏网任务**再扣一次** —— 退款反而变成扣款。
+		//
+		// 幂等由 ClaimReversal 的 CAS 保证（billed=true AND reversed=false）。
+		field.Bool("reversed").Default(false),
+		field.Time("reversed_at").Optional().Nillable().SchemaType(map[string]string{dialect.Postgres: "timestamptz"}),
 		field.Time("user_deleted_at").Optional().Nillable().SchemaType(map[string]string{dialect.Postgres: "timestamptz"}),
 
 		field.Time("created_at").Immutable().Default(time.Now).SchemaType(map[string]string{dialect.Postgres: "timestamptz"}),

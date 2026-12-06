@@ -60,7 +60,7 @@
         <tr
           v-for="{ model: m, period, key } in rows"
           :key="key"
-          class="border-b border-gray-100 transition-colors last:border-b-0 hover:bg-gray-50/70 dark:border-dark-800 dark:hover:bg-dark-800/50"
+          class="border-b border-gray-100 transition-colors last:border-b-0 hover:bg-accent-300 dark:border-dark-800 dark:hover:bg-dark-800/50"
         >
           <!-- 模型名 + 非 token 计费模式徽章;分时时段行额外标注时段 -->
           <td class="border-r border-gray-100 py-2.5 pl-5 pr-4 align-middle dark:border-dark-700/60">
@@ -79,10 +79,7 @@
               </span>
               <span
                 v-if="platform && m.platform !== platform"
-                :class="[
-                  'inline-flex items-center rounded-md px-1.5 py-0.5 text-[10px] font-medium',
-                  platformBadgeLightClass(m.platform)
-                ]"
+                :class="[ 'inline-flex items-center rounded-md px-1.5 py-0.5 text-[10px] font-medium', platformBadgeLightClass(m.platform) ]"
               >
                 {{ platformLabel(m.platform) }}
               </span>

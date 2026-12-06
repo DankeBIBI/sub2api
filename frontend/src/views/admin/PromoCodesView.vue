@@ -53,12 +53,7 @@
               <code class="font-mono text-sm text-gray-900 dark:text-gray-100">{{ value }}</code>
               <button
                 @click="copyToClipboard(value)"
-                :class="[
-                  'flex items-center transition-colors',
-                  copiedCode === value
-                    ? 'text-green-500'
-                    : 'text-gray-400 hover:text-gray-600 dark:hover:text-gray-300'
-                ]"
+                :class="[ 'flex items-center transition-colors', copiedCode === value ? 'text-green-500' : 'text-gray-400 hover:text-gray-600 dark:hover:text-gray-300' ]"
                 :title="copiedCode === value ? t('admin.promo.copied') : t('keys.copyToClipboard')"
               >
                 <Icon v-if="copiedCode !== value" name="copy" size="sm" :stroke-width="2" />
@@ -88,10 +83,7 @@
 
           <template #cell-status="{ value, row }">
             <span
-              :class="[
-                'badge',
-                getStatusClass(value, row)
-              ]"
+              :class="[ 'badge', getStatusClass(value, row) ]"
             >
               {{ getStatusLabel(value, row) }}
             </span>

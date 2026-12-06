@@ -4,11 +4,7 @@
       type="button"
       @click="toggle"
       :disabled="disabled"
-      :class="[
-        'select-trigger',
-        isOpen && 'select-trigger-open',
-        disabled && 'select-trigger-disabled'
-      ]"
+      :class="[ 'select-trigger', isOpen && 'select-trigger-open', disabled && 'select-trigger-disabled' ]"
     >
       <span class="select-value">
         {{ selectedLabel }}

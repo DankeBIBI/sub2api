@@ -101,10 +101,7 @@
             <!-- Left: type icon + description -->
             <div class="flex items-start gap-3">
               <div
-                :class="[
-                  'flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg',
-                  getIconBg(item)
-                ]"
+                :class="[ 'flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg', getIconBg(item) ]"
               >
                 <Icon :name="getIconName(item)" size="sm" :class="getIconColor(item)" />
               </div>

@@ -46,13 +46,7 @@ func dolaVideoBillingResult(record DolaVideoTaskRecord) *OpenAIForwardResult {
 		model = billingModel
 	}
 
-	resolution := record.BillingResolution
-	// 完成观测拿到的实际尺寸比创建时的请求更可信，优先用它。
-	if record.Width > 0 && record.Height > 0 {
-		if actual := dolaResolutionFromSize(record.Width, record.Height); actual != "" {
-			resolution = actual
-		}
-	}
+	resolution := dolaBillingResolution(record)
 
 	duration := record.DurationSeconds
 	if record.OutputDuration > 0 {
@@ -60,18 +54,59 @@ func dolaVideoBillingResult(record DolaVideoTaskRecord) *OpenAIForwardResult {
 	}
 
 	return &OpenAIForwardResult{
-		RequestID:            StableGrokVideoBillingRequestID(record.TaskID),
-		ResponseID:           record.TaskID,
-		Model:                model,
-		BillingModel:         billingModel,
-		UpstreamModel:        record.UpstreamModel,
-		UpstreamEndpoint:     dolaUpstreamEndpoint,
-		VideoCount:           1,
-		ImageCount:           0,
-		VideoResolution:      NormalizeVideoBillingResolutionOrDefault(resolution),
-		VideoDurationSeconds: NormalizeVideoBillingDurationSecondsOrDefault(duration),
+		RequestID:        StableGrokVideoBillingRequestID(record.TaskID),
+		ResponseID:       record.TaskID,
+		Model:            model,
+		BillingModel:     billingModel,
+		UpstreamModel:    record.UpstreamModel,
+		UpstreamEndpoint: dolaUpstreamEndpoint,
+		VideoCount:       1,
+		ImageCount:       0,
+		VideoResolution:  NormalizeVideoBillingResolutionOrDefault(resolution),
+		// 必须按模型归一化：dola-seedance-2.5 卖到 30 秒，
+		// 用 xAI 的 15 秒上限（NormalizeVideoBillingDurationSecondsOrDefault）
+		// 会在这里把 30 砍成 15，端到端少收 50% —— 即便下游 CalculateVideoCost
+		// 已经改用按模型的规则，值在抵达它之前就被截断了。
+		// 键用 billingModel（创建时的对外模型名快照）而不是 record.Model：
+		// 上游可能返回内部命名，用它查不到 dola 档位表。
+		VideoDurationSeconds: NormalizeVideoBillingDurationSecondsOrDefaultForModel(billingModel, duration),
 		Duration:             time.Since(record.CreatedAt),
 	}
+}
+
+// dolaBillingResolution 决定本任务按哪个分辨率档位计费。
+//
+// 三级回落，顺序不能改：
+//  1. 实测出片尺寸能映射到已知档位 → 用实测档位
+//  2. 实测映射不出来（典型是 360p：短边 < 460，没有对应档位）→ 保留客户请求的档位
+//  3. 请求档位也没有或不可解析 → 交给归一层收敛到最低档
+//
+// 为什么第 2 步要保留请求档位而不是直接掉到最低档：
+// dola 的实际出片分辨率由**上游账号档位**决定，不由请求决定。参考项目实测记录
+// （image2api/docs/dola）里就存在「请求 720p、实际出 360p」的账号。这类账号出片
+// 时我们拿不到 360p 这个档位（tier 目录里根本没有），如果此时回落 480p，等于
+// 客户按 720p 的价钱付费、我们按 480p 收费——静默少收，而且是往对平台有利的方向
+// 少收，出了争议也很难自证清白。按请求档位计费与参考项目的既有约定一致。
+//
+// 反过来，若实测尺寸能映射（例如 1920x1080），就应当以实测为准：那是上游真的
+// 吐出了更高规格的产物，按低档收钱同样是少收。
+func dolaBillingResolution(record DolaVideoTaskRecord) string {
+	// 完成观测拿到的实际尺寸比创建时的请求更可信，能映射时优先用它。
+	if record.Width > 0 && record.Height > 0 {
+		if actual := dolaResolutionFromSize(record.Width, record.Height); actual != "" {
+			return actual
+		}
+	}
+
+	// 实测不可映射：保留客户请求的档位。
+	// 走 Lookup 而不是直接透传，是为了让 "720P" / "hd" 这类写法与归一后的
+	// 720p 走到同一个档位，避免归一层的字符串匹配把它当成未知值。
+	if requested, ok := LookupVideoBillingResolution(record.BillingResolution); ok {
+		return requested
+	}
+
+	// 两者都没有：收敛到最低档，保证请求仍可计费（宁可少收也不能不计费）。
+	return NormalizeVideoBillingResolutionOrDefault(record.BillingResolution)
 }
 
 // dolaUpstreamEndpoint 是 dola 的上游端点标识。

@@ -229,6 +229,18 @@ const routes: RouteRecordRaw[] = [
     }
   },
   {
+    path: '/dola-video',
+    name: 'DolaVideo',
+    component: () => import('@/views/user/DolaVideoView.vue'),
+    meta: {
+      requiresAuth: true,
+      requiresAdmin: false,
+      title: 'Dola Video',
+      titleKey: 'dolaVideo.title',
+      descriptionKey: 'dolaVideo.description'
+    }
+  },
+  {
     path: '/usage',
     name: 'Usage',
     component: () => import('@/views/user/UsageView.vue'),
@@ -423,6 +435,18 @@ const routes: RouteRecordRaw[] = [
       title: 'Ops Monitoring',
       titleKey: 'admin.ops.title',
       descriptionKey: 'admin.ops.description'
+    }
+  },
+  {
+    path: '/admin/dola',
+    name: 'AdminDolaConsole',
+    component: () => import('@/views/admin/DolaConsoleView.vue'),
+    meta: {
+      requiresAuth: true,
+      requiresAdmin: true,
+      title: 'Dola Console',
+      titleKey: 'admin.dolaConsole.title',
+      descriptionKey: 'admin.dolaConsole.description'
     }
   },
   {

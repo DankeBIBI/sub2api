@@ -72,13 +72,7 @@
         <!-- 状态徽标：让管理员一眼看出当前走的是本地签名还是桥 -->
         <div
           class="flex items-center gap-2 rounded-lg px-3 py-2 text-sm"
-          :class="
-            testResult
-              ? testResult.ok
-                ? 'bg-green-50 text-green-700 dark:bg-green-900/20 dark:text-green-400'
-                : 'bg-red-50 text-red-700 dark:bg-red-900/20 dark:text-red-400'
-              : 'bg-gray-50 text-gray-600 dark:bg-dark-700 dark:text-gray-400'
-          "
+          :class=" testResult ? testResult.ok ? 'bg-green-50 text-green-700 dark:bg-green-900/20 dark:text-green-400' : 'bg-red-50 text-red-700 dark:bg-red-900/20 dark:text-red-400' : 'bg-gray-50 text-gray-600 dark:bg-dark-700 dark:text-gray-400'"
           data-testid="dola-bridge-status"
         >
           <span>{{ testResult?.message ?? t("admin.settings.dolaBridge.notTested") }}</span>

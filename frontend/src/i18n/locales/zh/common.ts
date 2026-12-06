@@ -15,6 +15,9 @@ export default {
     update: '更新',
     confirm: '确认',
     reset: '重置',
+    // clear 用于「清除当前筛选条件」而不是「清空输入框」：
+    // 后者叫 reset（与表单重置同义），两者在页面上常同时出现。
+    clear: '清除',
     search: '搜索',
     filter: '筛选',
     export: '导出',
@@ -161,6 +164,8 @@ export default {
     announcements: '公告',
     apiKeys: 'API 密钥',
     batchImage: '批量生图',
+    dolaVideo: 'Dola 视频',
+    dolaConsole: 'Dola 管理',
     usage: '使用记录',
     redeem: '兑换',
     affiliate: '邀请返利',

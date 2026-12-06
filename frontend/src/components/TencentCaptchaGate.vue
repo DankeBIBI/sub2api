@@ -3,11 +3,7 @@
     v-if="isInternational"
     ref="internationalContainerRef"
     data-testid="tencent-captcha-international-container"
-    :class="
-      internationalContainerVisible
-        ? 'flex min-h-[60px] w-full justify-center'
-        : 'pointer-events-none fixed left-1/2 top-0 flex h-[60px] w-[302px] -translate-x-1/2 scale-[0.01] opacity-0'
-    "
+    :class=" internationalContainerVisible ? 'flex min-h-[60px] w-full justify-center' : 'pointer-events-none fixed left-1/2 top-0 flex h-[60px] w-[302px] -translate-x-1/2 scale-[0.01] opacity-0'"
   />
 </template>
 

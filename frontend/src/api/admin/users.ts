@@ -330,7 +330,11 @@ export async function bindUserAuthIdentity(
 /**
  * Platform quota types
  */
-export type PlatformQuotaPlatform = 'anthropic' | 'openai' | 'gemini' | 'antigravity' | 'grok'
+/**
+ * 与后端 service.AllowedQuotaPlatforms 逐项一致。
+ * 后端多改一项而这里漏改，管理员就在这个下拉里选不到该平台 —— 改后端时必须同步这里。
+ */
+export type PlatformQuotaPlatform = 'anthropic' | 'openai' | 'gemini' | 'antigravity' | 'grok' | 'kimi' | 'zhipu' | 'deepseek' | 'dola'
 export type PlatformQuotaWindow = 'daily' | 'weekly' | 'monthly'
 
 export interface PlatformQuotaItem {

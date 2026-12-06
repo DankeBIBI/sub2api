@@ -129,3 +129,66 @@ func TestEasyPayQueryOrderStatusMapping(t *testing.T) {
 		})
 	}
 }
+
+func TestEasyPayQueryOrderSendsParamsInQueryString(t *testing.T) {
+	t.Parallel()
+
+	const orderID = "sub2-zpay-order"
+	var gotQuery url.Values
+	var gotForm url.Values
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost {
+			t.Errorf("method = %q, want %q", r.Method, http.MethodPost)
+		}
+		if r.URL.Path != "/api.php" {
+			t.Errorf("path = %q, want /api.php", r.URL.Path)
+		}
+		gotQuery = r.URL.Query()
+		if err := r.ParseForm(); err != nil {
+			t.Errorf("ParseForm: %v", err)
+		}
+		gotForm = r.PostForm
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"code":1,"trade_status":"TRADE_SUCCESS","money":"12.34","trade_no":"zpay-trade"}`))
+	}))
+	defer server.Close()
+
+	provider := newTestEasyPay(t, server.URL)
+	resp, err := provider.QueryOrder(context.Background(), orderID)
+	if err != nil {
+		t.Fatalf("QueryOrder: %v", err)
+	}
+	if resp.Status != payment.ProviderStatusPaid {
+		t.Fatalf("status = %q, want paid", resp.Status)
+	}
+
+	// ZPAY api.php 只读 query string；同时保留 body 兼容其它易支付实现。
+	for key, want := range map[string]string{
+		"act": "order", "pid": "pid-1", "key": "pkey-1", "out_trade_no": orderID,
+	} {
+		if got := gotQuery.Get(key); got != want {
+			t.Errorf("query[%s] = %q, want %q", key, got, want)
+		}
+		if got := gotForm.Get(key); got != want {
+			t.Errorf("form[%s] = %q, want %q", key, got, want)
+		}
+	}
+}
+
+func TestAppendQueryPreservesExistingQuery(t *testing.T) {
+	t.Parallel()
+
+	got := appendQuery("https://pay.example.com/api.php?act=refund", map[string]string{
+		"pid": "1001", "out_trade_no": "ORDER 1",
+	})
+	parsed, err := url.Parse(got)
+	if err != nil {
+		t.Fatalf("url.Parse: %v", err)
+	}
+	if parsed.Query().Get("act") != "refund" {
+		t.Fatalf("act = %q, want refund", parsed.Query().Get("act"))
+	}
+	if parsed.Query().Get("out_trade_no") != "ORDER 1" {
+		t.Fatalf("out_trade_no = %q, want ORDER 1", parsed.Query().Get("out_trade_no"))
+	}
+}

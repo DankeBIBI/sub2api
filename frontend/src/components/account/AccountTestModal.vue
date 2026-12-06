@@ -13,7 +13,7 @@
       >
         <div class="flex items-center gap-3">
           <div
-            class="flex h-10 w-10 items-center justify-center rounded-lg bg-gradient-to-br from-primary-500 to-primary-600"
+            class="flex h-10 w-10 items-center justify-center rounded-lg bg-primary-100"
           >
             <Icon name="play" size="md" class="text-white" :stroke-width="2" />
           </div>
@@ -30,12 +30,7 @@
           </div>
         </div>
         <span
-          :class="[
-            'rounded-full px-2.5 py-1 text-xs font-semibold',
-            account.status === 'active'
-              ? 'bg-green-100 text-green-700 dark:bg-green-500/20 dark:text-green-400'
-              : 'bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-400'
-          ]"
+          :class="[ 'rounded-full px-2.5 py-1 text-xs font-semibold', account.status === 'active' ? 'bg-green-100 text-green-700 dark:bg-green-500/20 dark:text-green-400' : 'bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-400' ]"
         >
           {{ account.status }}
         </span>
@@ -124,7 +119,7 @@
         <button
           v-if="outputLines.length > 0"
           @click="copyOutput"
-          class="absolute right-2 top-2 rounded-lg bg-gray-800/80 p-1.5 text-gray-400 opacity-0 transition-all hover:bg-gray-700 hover:text-white group-hover:opacity-100"
+          class="absolute right-2 top-2 rounded-lg bg-accent-300 p-1.5 text-gray-400 opacity-0 transition-all hover:bg-gray-700 hover:text-white group-hover:opacity-100"
           :title="t('admin.accounts.copyOutput')"
         >
           <Icon name="link" size="sm" :stroke-width="2" />
@@ -206,16 +201,7 @@
         <button
           @click="startTest"
           :disabled="status === 'connecting' || !selectedModelId"
-          :class="[
-            'flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-all',
-            status === 'connecting' || !selectedModelId
-              ? 'cursor-not-allowed bg-primary-400 text-white'
-              : status === 'success'
-                ? 'bg-green-500 text-white hover:bg-green-600'
-                : status === 'error'
-                  ? 'bg-orange-500 text-white hover:bg-orange-600'
-                  : 'bg-primary-500 text-white hover:bg-primary-600'
-          ]"
+          :class="[ 'flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-all', status === 'connecting' || !selectedModelId ? 'cursor-not-allowed bg-primary-400 text-white' : status === 'success' ? 'bg-green-500 text-white hover:bg-green-600' : status === 'error' ? 'bg-orange-500 text-white hover:bg-orange-600' : 'bg-primary-500 text-white hover:bg-primary-600' ]"
         >
           <Icon
             v-if="status === 'connecting'"

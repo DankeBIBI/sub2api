@@ -51,6 +51,28 @@ vi.mock('@/components/common/BaseDialog.vue', () => ({
 import UserPlatformQuotaModal from '../UserPlatformQuotaModal.vue'
 import type { UserSubscription } from '@/types'
 
+/**
+ * 期望渲染的平台列表，必须与后端 service.AllowedQuotaPlatforms 逐项一致。
+ *
+ * 刻意在这里写死一份而不是从组件里导入：组件里的 PLATFORMS 一旦漏了平台，
+ * 导入式断言会跟着一起变少，测试就再也发现不了后端与前端的漂移。
+ * 数量类的断言也全部由它推导，避免「加一个平台就要改三处魔法数字」。
+ */
+const EXPECTED_PLATFORMS = [
+  'anthropic',
+  'openai',
+  'gemini',
+  'antigravity',
+  'grok',
+  'kimi',
+  'zhipu',
+  'deepseek',
+  'dola',
+] as const
+
+/** 每个平台有 daily/weekly/monthly 三个限额输入框 */
+const WINDOWS_PER_PLATFORM = 3
+
 function makeUser(overrides: { subscriptions?: UserSubscription[] } = {}) {
   return { id: 99, email: 'u@example.com', ...overrides } as any
 }
@@ -79,14 +101,12 @@ describe('UserPlatformQuotaModal', () => {
     expect(apiMocks.getPlatformQuotas).toHaveBeenCalledWith(99)
   })
 
-  it('空数据渲染 5 个 platform 行', async () => {
+  it('空数据渲染全部 platform 行', async () => {
     const w = await mountAndOpen()
     const html = w.html()
-    expect(html).toContain('anthropic')
-    expect(html).toContain('openai')
-    expect(html).toContain('gemini')
-    expect(html).toContain('antigravity')
-    expect(html).toContain('grok')
+    for (const platform of EXPECTED_PLATFORMS) {
+      expect(html).toContain(platform)
+    }
   })
 
   it('已有数据正确填充 limit input', async () => {
@@ -98,13 +118,12 @@ describe('UserPlatformQuotaModal', () => {
     })
     const w = await mountAndOpen()
     const inputs = w.findAll('input[type=number]')
-    // 5 platforms × 3 windows = 15 inputs
-    expect(inputs.length).toBe(15)
+    expect(inputs.length).toBe(EXPECTED_PLATFORMS.length * WINDOWS_PER_PLATFORM)
     // 第一个 input 是 anthropic.daily = 10
     expect((inputs[0].element as HTMLInputElement).value).toBe('10')
   })
 
-  it('保存提交完整 5 platform payload', async () => {
+  it('保存提交完整 platform payload', async () => {
     apiMocks.getPlatformQuotas.mockResolvedValueOnce({
       platform_quotas: [
         { platform: 'openai', daily_limit_usd: null, weekly_limit_usd: 20, monthly_limit_usd: null,
@@ -121,7 +140,9 @@ describe('UserPlatformQuotaModal', () => {
     expect(apiMocks.updatePlatformQuotas).toHaveBeenCalledTimes(1)
     const [uid, payload] = apiMocks.updatePlatformQuotas.mock.calls[0]
     expect(uid).toBe(99)
-    expect(payload).toHaveLength(5) // 5 platforms always submitted
+    expect(payload).toHaveLength(EXPECTED_PLATFORMS.length)
+    // 提交的平台集合必须与后端白名单一致：多一个会 400，少一个会静默丢限额。
+    expect(payload.map((p: any) => p.platform).sort()).toEqual([...EXPECTED_PLATFORMS].sort())
     const openai = payload.find((p: any) => p.platform === 'openai')
     expect(openai.weekly_limit_usd).toBe(20)
   })

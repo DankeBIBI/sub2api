@@ -197,10 +197,7 @@
       <!-- 账户类型徽章 -->
       <div v-if="antigravityTierLabel" class="mb-1 flex items-center gap-1">
         <span
-          :class="[
-            'inline-block rounded px-1.5 py-0.5 text-[10px] font-medium',
-            antigravityTierClass
-          ]"
+          :class="[ 'inline-block rounded px-1.5 py-0.5 text-[10px] font-medium', antigravityTierClass ]"
         >
           {{ antigravityTierLabel }}
         </span>
@@ -231,10 +228,7 @@
       <!-- Forbidden state (403) -->
       <div v-if="isForbidden" class="space-y-1">
         <span
-          :class="[
-            'inline-block rounded px-1.5 py-0.5 text-[10px] font-medium',
-            forbiddenBadgeClass
-          ]"
+          :class="[ 'inline-block rounded px-1.5 py-0.5 text-[10px] font-medium', forbiddenBadgeClass ]"
         >
           {{ forbiddenLabel }}
         </span>
@@ -458,10 +452,7 @@
       <!-- Auth Type + Tier Badge (first line) -->
       <div v-if="geminiAuthTypeLabel" class="mb-1 flex items-center gap-1">
         <span
-          :class="[
-            'inline-block rounded px-1.5 py-0.5 text-[10px] font-medium',
-            geminiTierClass
-          ]"
+          :class="[ 'inline-block rounded px-1.5 py-0.5 text-[10px] font-medium', geminiTierClass ]"
         >
           {{ geminiAuthTypeLabel }}
         </span>

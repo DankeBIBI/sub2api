@@ -3,6 +3,7 @@ package handler
 import (
 	"errors"
 	"fmt"
+	"log/slog"
 	"net/http"
 	"strconv"
 	"strings"
@@ -232,7 +233,9 @@ func (h *DolaVideoHandler) DolaVideoGeneration(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusOK, dolaVideoObject(record))
+	// 提交响应同样带上额度：用户提交后最想知道的下一个问题就是
+	// 「还剩几次」，在同一个响应里答掉可以省掉一次额外查询。
+	c.JSON(http.StatusOK, dolaVideoObject(record, h.dolaCapacityForKey(c, apiKey, subject.UserID)))
 }
 
 // DolaVideoStatus 处理 GET /v1/videos/{request_id}。
@@ -266,7 +269,47 @@ func (h *DolaVideoHandler) DolaVideoStatus(c *gin.Context) {
 		h.billCompletedTask(c, apiKey, record)
 	}
 
-	c.JSON(http.StatusOK, dolaVideoObject(record))
+	c.JSON(http.StatusOK, dolaVideoObject(record, h.dolaCapacityForKey(c, apiKey, subject.UserID)))
+}
+
+// dolaCapacityForKey 取调用方可见的 dola 额度，取不到就返回 nil。
+//
+// 返回 nil（而不是塞一个全 0 的假额度）是刻意的：额度查询失败时给用户
+// 「今天 0 次可用」比不给更糟 —— 用户会以为额度真用完了而不再尝试，
+// 而实际上只是这一次查询失败。宁可这次响应里没有这个字段，
+// 客户端下次轮询再问。
+func (h *DolaVideoHandler) dolaCapacityForKey(
+	c *gin.Context,
+	apiKey *service.APIKey,
+	userID int64,
+) *dolaVideoCapacityResponse {
+	if h == nil || h.service == nil || apiKey == nil {
+		return nil
+	}
+
+	// 用调用方自己的分组：额度按分组可见的账号池算。
+	var groupID *int64
+	if apiKey.GroupID != nil && *apiKey.GroupID > 0 {
+		groupID = apiKey.GroupID
+	}
+
+	capacity, err := h.service.DolaCapacity(c.Request.Context(), groupID)
+	if err != nil {
+		slog.Warn("dola: 读取额度视图失败，本次响应不带额度信息", "err", err)
+		return nil
+	}
+
+	// 在飞任务数按**当前调用者**统计（并发闸门是按 user_id 判的），
+	// 与 DolaVideoCapacity 端点保持同一口径。
+	inflight := h.service.DolaUserInflight(c.Request.Context(), userID)
+	capacity.InFlight = inflight
+
+	if !capacity.SubmitBlocked && capacity.MaxInflight > 0 && inflight >= capacity.MaxInflight {
+		capacity.SubmitBlocked = true
+		capacity.SubmitBlockedReason = "当前有视频正在生成中，请等它们出片并结算后再提交"
+	}
+
+	return capacity
 }
 
 // billCompletedTask 在任务完成时触发一次性计费。
@@ -356,7 +399,10 @@ func (h *DolaVideoHandler) DolaVideoContent(c *gin.Context) {
 //
 // 字段名刻意与 OpenAI 保持一致：客户端只要认识 OpenAI 的形状，
 // 换到 dola 平台就零改动。
-func dolaVideoObject(record service.DolaVideoTaskRecord) gin.H {
+//
+// capacity 可选：传入时附带 dola 额度信息（非 OpenAI 字段，额外挂载）。
+// 不传则完全保持 OpenAI 形状，供不认识 dola 的客户端使用。
+func dolaVideoObject(record service.DolaVideoTaskRecord, capacity *dolaVideoCapacityResponse) gin.H {
 	obj := gin.H{
 		"id":      record.TaskID,
 		"object":  "video",
@@ -383,8 +429,51 @@ func dolaVideoObject(record service.DolaVideoTaskRecord) gin.H {
 			"message": record.LastErrorMessage,
 		}
 	}
+	if capacity != nil {
+		obj["dola_capacity"] = capacity
+	}
 
 	return obj
+}
+
+// dolaVideoCapacityResponse 是 GET /v1/videos/dola/capacity 的响应体。
+//
+// 字段与 service.DolaCapacity 一一对应，用 gin.H 直接透传以免两处漂移。
+// 这里只声明存在的必要性：路由与 DTO 形状在 service 层是单一真相源。
+type dolaVideoCapacityResponse = service.DolaCapacity
+
+// DolaVideoCapacity 处理 GET /v1/videos/dola/capacity。
+//
+// 存在理由：dola 的每日生成额度是**账号级**的，此前只写在账号 extra JSON 里，
+// 管理员在后台看得到，终端用户完全看不到。用户只能反复提交撞 429 才知道
+// 「今天不能生成���了」。这个端点让用户能主动查询「我还能生成几次」。
+//
+// 只返回**聚合后**的调用方可用额度，不返回任何账号 id / 名称 / 单账号余量：
+// 那些是平台运营信息，按账号粒度暴露等于泄漏账号池结构。
+// 口径与提交路径一致（同一批候选账号、同一套日额度统计），
+// 所以「查到的数字」和「实际能不能提交」不会互相打架。
+func (h *DolaVideoHandler) DolaVideoCapacity(c *gin.Context) {
+	defer h.recoverPanic(c)
+
+	apiKey, ok := middleware2.GetAPIKeyFromContext(c)
+	if !ok {
+		h.writeError(c, http.StatusUnauthorized, "authentication_error", "Invalid API key")
+		return
+	}
+	subject, ok := middleware2.GetAuthSubjectFromContext(c)
+	if !ok {
+		h.writeError(c, http.StatusInternalServerError, "api_error", "User context not found")
+		return
+	}
+
+	// 复用与任务响应完全相同的组装逻辑，保证两个出口给出的数字一致。
+	capacity := h.dolaCapacityForKey(c, apiKey, subject.UserID)
+	if capacity == nil {
+		h.writeError(c, http.StatusServiceUnavailable, "api_error", "Dola capacity is temporarily unavailable")
+		return
+	}
+
+	c.JSON(http.StatusOK, dolaVideoCapacityResponse(*capacity))
 }
 
 // dolaRatioFromSize 把 OpenAI 的 "1280x720" 形态翻译成 dola 的画幅比例。
@@ -470,6 +559,10 @@ func (h *DolaVideoHandler) writeServiceError(c *gin.Context, err error) {
 		// 落到 default 会变成 500，客户端会当成服务端故障去退避重试。
 		h.writeError(c, http.StatusBadRequest, "invalid_request_error", err.Error())
 	case errors.Is(err, service.ErrDolaDailyLimit):
+		h.writeError(c, http.StatusTooManyRequests, "rate_limit_error", err.Error())
+	case errors.Is(err, service.ErrDolaInFlightLimit):
+		// 同样是 429，但语义不同：等几分钟就好，不是「今天到此为止」。
+		// 客户端可以用 Retry-After 表达这个差异。
 		h.writeError(c, http.StatusTooManyRequests, "rate_limit_error", err.Error())
 	case errors.Is(err, service.ErrDolaAccountNotReady):
 		h.writeError(c, http.StatusServiceUnavailable, "api_error", err.Error())

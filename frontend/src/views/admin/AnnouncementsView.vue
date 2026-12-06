@@ -63,14 +63,7 @@
 
           <template #cell-status="{ value }">
             <span
-              :class="[
-                'badge',
-                value === 'active'
-                  ? 'badge-success'
-                  : value === 'draft'
-                    ? 'badge-gray'
-                    : 'badge-warning'
-              ]"
+              :class="[ 'badge', value === 'active' ? 'badge-success' : value === 'draft' ? 'badge-gray' : 'badge-warning' ]"
             >
               {{ statusLabel(value) }}
             </span>
@@ -78,12 +71,7 @@
 
           <template #cell-notify_mode="{ row }">
             <span
-              :class="[
-                'badge',
-                row.notify_mode === 'popup'
-                  ? 'badge-warning'
-                  : 'badge-gray'
-              ]"
+              :class="[ 'badge', row.notify_mode === 'popup' ? 'badge-warning' : 'badge-gray' ]"
             >
               {{ row.notify_mode === 'popup' ? t('admin.announcements.notifyModeLabels.popup') : t('admin.announcements.notifyModeLabels.silent') }}
             </span>

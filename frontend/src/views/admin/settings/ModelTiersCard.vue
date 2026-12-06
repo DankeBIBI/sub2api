@@ -128,11 +128,7 @@
                   :key="option"
                   type="button"
                   class="rounded px-2.5 py-1 text-xs transition"
-                  :class="
-                    currentTiers(name).ratios.includes(option)
-                      ? 'bg-primary-600 text-white'
-                      : 'bg-gray-100 text-gray-600 hover:bg-gray-200 dark:bg-dark-600 dark:text-gray-300'
-                  "
+                  :class=" currentTiers(name).ratios.includes(option) ? 'bg-primary-600 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200 dark:bg-dark-600 dark:text-gray-300'"
                   @click="toggleInList(name, 'ratios', option)"
                 >
                   {{ option }}
@@ -151,11 +147,7 @@
                   :key="option"
                   type="button"
                   class="rounded px-2.5 py-1 text-xs transition"
-                  :class="
-                    currentTiers(name).durations.includes(option)
-                      ? 'bg-primary-600 text-white'
-                      : 'bg-gray-100 text-gray-600 hover:bg-gray-200 dark:bg-dark-600 dark:text-gray-300'
-                  "
+                  :class=" currentTiers(name).durations.includes(option) ? 'bg-primary-600 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200 dark:bg-dark-600 dark:text-gray-300'"
                   @click="toggleInList(name, 'durations', option)"
                 >
                   {{ option }}s
@@ -174,11 +166,7 @@
                   :key="option"
                   type="button"
                   class="rounded px-2.5 py-1 text-xs transition"
-                  :class="
-                    currentTiers(name).resolutions.includes(option)
-                      ? 'bg-primary-600 text-white'
-                      : 'bg-gray-100 text-gray-600 hover:bg-gray-200 dark:bg-dark-600 dark:text-gray-300'
-                  "
+                  :class=" currentTiers(name).resolutions.includes(option) ? 'bg-primary-600 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200 dark:bg-dark-600 dark:text-gray-300'"
                   @click="toggleInList(name, 'resolutions', option)"
                 >
                   {{ option }}
@@ -198,11 +186,7 @@
                     :key="option.value"
                     type="button"
                     class="rounded px-2.5 py-1 text-xs transition"
-                    :class="
-                      currentTiers(name).reference_mode === option.value
-                        ? 'bg-primary-600 text-white'
-                        : 'bg-gray-100 text-gray-600 hover:bg-gray-200 dark:bg-dark-600 dark:text-gray-300'
-                    "
+                    :class=" currentTiers(name).reference_mode === option.value ? 'bg-primary-600 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200 dark:bg-dark-600 dark:text-gray-300'"
                     @click="setReferenceMode(name, option.value)"
                   >
                     {{ t(option.labelKey) }}

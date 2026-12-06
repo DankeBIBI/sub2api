@@ -31,11 +31,27 @@ const (
 	dolaCredentialRiskNote = "dola_risk_note"
 )
 
-// DolaDailyLimitSeedance20 是 dola-seedance-2.0 单账号单日免费生成次数。
-// 来自 06 文档实测：2.0 每日 4 次，2.5 每日 2 次。超额后上游返回额度错误。
+// dola 的每日额度是**账号级共享点池**，不是每个模型各有一份次数。
+//
+// 依据是 06 文档 §3.1 / §3.2 的实测输出（同一份干净 cookie、同一天、连续两次）：
+//
+//	§3.1  5s  seedance_v2.0 → 剩余额度 3   → 扣了 1 点
+//	§3.2  30s seedance_v2.5 → 剩余额度 1   → 扣了 2 点（§3.2 标题亦写明「消耗 2 额度」）
+//
+// 4 − 1 − 2 = 1，两条记录严丝合缝，说明起始就是一个 4 点的池子被两次生成
+// 依次扣减，而不是「2.0 每天 4 次 + 2.5 每天 2 次」两个互不相干的桶。
+//
+// **曾经按独立桶建模（2.0 给 4、2.5 给 2，合计 6 次）是错的**，而且失败方向
+// 很坏：系统会放行 6 个任务，上游只有 4 点，于是第 3 个任务开始就是
+// completion 0 秒被拒（710022002）—— 用户的稀缺额度被拿去撞墙，
+// 而本地已经扣了账、落了任务行、可能还计了费。
 const (
-	DolaDailyLimitSeedance20 = 4
-	DolaDailyLimitSeedance25 = 2
+	// DolaDailyPoints 是单账号单日的共享额度点数（UTC 日重置）。
+	DolaDailyPoints = 4
+	// DolaPointCostSeedance20 是 2.0 每生成一条视频消耗的点数。
+	DolaPointCostSeedance20 = 1
+	// DolaPointCostSeedance25 是 2.5 每生成一条视频消耗的点数。
+	DolaPointCostSeedance25 = 2
 )
 
 // IsDola 判断账号是否属于 dola 平台。
@@ -164,8 +180,15 @@ type DolaModel struct {
 	Ratios []string `json:"ratios"`
 	/** 单次最长时长（秒） */
 	MaxDurationSeconds int `json:"max_duration_seconds"`
-	/** 单账号单日免费次数 */
+	/**
+	 * 单账号单日「全部点数都砸给这个模型」时最多能生成几条。
+	 * 由共享池推导：DolaDailyPoints ÷ 该模型点数成本。
+	 * 2.0 → 4÷1 = 4 条；2.5 → 4÷2 = 2 条。
+	 * 注意这是**上限**而非独立配额：混用两个模型时按点数互相挤占。
+	 */
 	DailyLimit int `json:"daily_limit"`
+	/** 单次生成消耗的点数。 */
+	PointCost int `json:"point_cost"`
 }
 
 // dolaModelCatalog 是 dola 平台支持的全部模型。
@@ -184,7 +207,8 @@ var dolaModelCatalog = []DolaModel{
 		DisplayName:        "Dola Seedance 2.0",
 		Ratios:             DolaRatios,
 		MaxDurationSeconds: 5,
-		DailyLimit:         DolaDailyLimitSeedance20,
+		PointCost:          DolaPointCostSeedance20,
+		DailyLimit:         DolaDailyPoints / DolaPointCostSeedance20,
 	},
 	{
 		Model:              "dola-seedance-2.5",
@@ -192,7 +216,8 @@ var dolaModelCatalog = []DolaModel{
 		DisplayName:        "Dola Seedance 2.5",
 		Ratios:             DolaRatios,
 		MaxDurationSeconds: 30,
-		DailyLimit:         DolaDailyLimitSeedance25,
+		PointCost:          DolaPointCostSeedance25,
+		DailyLimit:         DolaDailyPoints / DolaPointCostSeedance25,
 	},
 }
 

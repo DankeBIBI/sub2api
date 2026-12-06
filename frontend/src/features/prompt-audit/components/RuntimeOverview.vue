@@ -22,7 +22,7 @@
     </div>
     <template v-else-if="runtime">
       <dl class="mt-5 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
-        <div v-for="item in statusItems" :key="item.label" class="rounded-xl border border-gray-100 bg-gray-50/80 px-3 py-3 dark:border-dark-700/60 dark:bg-dark-900/40">
+        <div v-for="item in statusItems" :key="item.label" class="rounded-xl border border-gray-100 bg-accent-300 px-3 py-3 dark:border-dark-700/60 dark:bg-dark-900/40">
           <dt class="text-xs text-gray-500 dark:text-dark-400">{{ item.label }}</dt>
           <dd class="mt-1.5 flex items-center gap-2 text-sm font-semibold text-gray-900 dark:text-white">
             <span v-if="item.dot" class="h-2 w-2 shrink-0 rounded-full" :class="item.dot" />

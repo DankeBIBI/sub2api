@@ -138,6 +138,23 @@ services:
       # Built-in OAuth client secrets (optional)
       # SECURITY: This repo does not embed third-party client_secret.
       - GEMINI_CLI_OAUTH_CLIENT_SECRET=${GEMINI_CLI_OAUTH_CLIENT_SECRET:-}
+
+      # =======================================================================
+      # CORS Configuration
+      # =======================================================================
+      # 浏览器直连网关的应用（无限画布 infinite-canvas 等）按设计不走
+      # 同源代理，必须把它们的 origin 显式列进来，否则预检请求会被拒，
+      # 表现为前端控制台的 "No 'Access-Control-Allow-Origin' header"。
+      #
+      # 注意两点：
+      #   1. 这里给的是 env（viper AutomaticEnv 把 cors.allowed_origins 映射成
+      #      CORS_ALLOWED_ORIGINS），优先于 config.yaml —— 改这里即可，
+      #      不用进容器手改 /app/data/config.yaml（那样重建容器就丢）。
+      #   2. 多个 origin 用逗号分隔，不要带尾斜杠。
+      #      本地开发：canvas 默认 dev 端口 3000（infinite-canvas/web 的
+      #      package.json 写死 --port 3000）。
+      - CORS_ALLOWED_ORIGINS=${CORS_ALLOWED_ORIGINS:-}
+      - CORS_ALLOW_CREDENTIALS=${CORS_ALLOW_CREDENTIALS:-true}
       - ANTIGRAVITY_OAUTH_CLIENT_SECRET=${ANTIGRAVITY_OAUTH_CLIENT_SECRET:-}
       - ANTIGRAVITY_USER_AGENT_VERSION=${ANTIGRAVITY_USER_AGENT_VERSION:-}
 

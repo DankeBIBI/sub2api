@@ -75,8 +75,9 @@ type SendVerifyCodeResponse struct {
 
 // LoginRequest represents the login request payload
 type LoginRequest struct {
-	Email                 string `json:"email" binding:"required,email"`
-	Password              string `json:"password" binding:"required"`
+	Email             string `json:"email" binding:"required,email"`
+	Password          string `json:"password"`
+	EncryptedPassword string `json:"encrypted_password"`
 	TurnstileToken        string `json:"turnstile_token"`
 	TencentCaptchaTicket  string `json:"tencent_captcha_ticket"`
 	TencentCaptchaRandstr string `json:"tencent_captcha_randstr"`
@@ -243,13 +244,22 @@ func (h *AuthHandler) Login(c *gin.Context) {
 		return
 	}
 
+	password := req.Password
+	if decrypted, ok := decryptPassword(req.EncryptedPassword); ok {
+		password = decrypted
+	}
+	if password == "" {
+		response.BadRequest(c, "password is required")
+		return
+	}
+
 	proof := captchaProof(req.TurnstileToken, req.TencentCaptchaTicket, req.TencentCaptchaRandstr)
 	if err := h.authService.VerifyCaptcha(c.Request.Context(), proof, ip.GetClientIP(c)); err != nil {
 		response.ErrorFrom(c, err)
 		return
 	}
 
-	token, user, err := h.authService.Login(c.Request.Context(), req.Email, req.Password)
+	token, user, err := h.authService.Login(c.Request.Context(), req.Email, password)
 	if err != nil {
 		response.ErrorFrom(c, err)
 		return

@@ -305,7 +305,10 @@ func (e *EasyPay) QueryOrder(ctx context.Context, tradeNo string) (*payment.Quer
 		"act": "order", "pid": e.config["pid"],
 		"key": e.config["pkey"], "out_trade_no": tradeNo,
 	}
-	body, err := e.post(ctx, e.apiBase()+"/api.php", params)
+	// ZPAY 的 api.php 只从 URL query string 读 out_trade_no（官方 SDK query.php
+	// 用 GET + query string）。实测只放 POST body 时 ZPAY 返回空响应，查单永远
+	// 拿不到状态。这里把参数同时拼进 query 与 body，兼容只读 $_POST 的实现。
+	body, err := e.post(ctx, appendQuery(e.apiBase()+"/api.php", params), params)
 	if err != nil {
 		return nil, fmt.Errorf("easypay query: %w", err)
 	}
@@ -544,6 +547,21 @@ func (e *EasyPay) resolveCID(paymentType string) string {
 		return v
 	}
 	return e.config["cid"]
+}
+
+func appendQuery(endpoint string, params map[string]string) string {
+	q := url.Values{}
+	for k, v := range params {
+		q.Set(k, v)
+	}
+	encoded := q.Encode()
+	if encoded == "" {
+		return endpoint
+	}
+	if strings.Contains(endpoint, "?") {
+		return endpoint + "&" + encoded
+	}
+	return endpoint + "?" + encoded
 }
 
 func (e *EasyPay) post(ctx context.Context, endpoint string, params map[string]string) ([]byte, error) {

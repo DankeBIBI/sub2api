@@ -71,6 +71,10 @@ type DolaVideoTask struct {
 	Billed bool `json:"billed,omitempty"`
 	// BilledAt holds the value of the "billed_at" field.
 	BilledAt *time.Time `json:"billed_at,omitempty"`
+	// Reversed holds the value of the "reversed" field.
+	Reversed bool `json:"reversed,omitempty"`
+	// ReversedAt holds the value of the "reversed_at" field.
+	ReversedAt *time.Time `json:"reversed_at,omitempty"`
 	// UserDeletedAt holds the value of the "user_deleted_at" field.
 	UserDeletedAt *time.Time `json:"user_deleted_at,omitempty"`
 	// CreatedAt holds the value of the "created_at" field.
@@ -87,7 +91,7 @@ func (*DolaVideoTask) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case dolavideotask.FieldBilled:
+		case dolavideotask.FieldBilled, dolavideotask.FieldReversed:
 			values[i] = new(sql.NullBool)
 		case dolavideotask.FieldOutputDuration:
 			values[i] = new(sql.NullFloat64)
@@ -95,7 +99,7 @@ func (*DolaVideoTask) scanValues(columns []string) ([]any, error) {
 			values[i] = new(sql.NullInt64)
 		case dolavideotask.FieldTaskID, dolavideotask.FieldModel, dolavideotask.FieldUpstreamModel, dolavideotask.FieldPrompt, dolavideotask.FieldRatio, dolavideotask.FieldStatus, dolavideotask.FieldConversationID, dolavideotask.FieldVideoURL, dolavideotask.FieldVid, dolavideotask.FieldSize, dolavideotask.FieldLastErrorMessage, dolavideotask.FieldBillingModel, dolavideotask.FieldBillingResolution:
 			values[i] = new(sql.NullString)
-		case dolavideotask.FieldLastPolledAt, dolavideotask.FieldBilledAt, dolavideotask.FieldUserDeletedAt, dolavideotask.FieldCreatedAt, dolavideotask.FieldUpdatedAt, dolavideotask.FieldCompletedAt:
+		case dolavideotask.FieldLastPolledAt, dolavideotask.FieldBilledAt, dolavideotask.FieldReversedAt, dolavideotask.FieldUserDeletedAt, dolavideotask.FieldCreatedAt, dolavideotask.FieldUpdatedAt, dolavideotask.FieldCompletedAt:
 			values[i] = new(sql.NullTime)
 		default:
 			values[i] = new(sql.UnknownType)
@@ -288,6 +292,19 @@ func (_m *DolaVideoTask) assignValues(columns []string, values []any) error {
 				_m.BilledAt = new(time.Time)
 				*_m.BilledAt = value.Time
 			}
+		case dolavideotask.FieldReversed:
+			if value, ok := values[i].(*sql.NullBool); !ok {
+				return fmt.Errorf("unexpected type %T for field reversed", values[i])
+			} else if value.Valid {
+				_m.Reversed = value.Bool
+			}
+		case dolavideotask.FieldReversedAt:
+			if value, ok := values[i].(*sql.NullTime); !ok {
+				return fmt.Errorf("unexpected type %T for field reversed_at", values[i])
+			} else if value.Valid {
+				_m.ReversedAt = new(time.Time)
+				*_m.ReversedAt = value.Time
+			}
 		case dolavideotask.FieldUserDeletedAt:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field user_deleted_at", values[i])
@@ -444,6 +461,14 @@ func (_m *DolaVideoTask) String() string {
 	builder.WriteString(", ")
 	if v := _m.BilledAt; v != nil {
 		builder.WriteString("billed_at=")
+		builder.WriteString(v.Format(time.ANSIC))
+	}
+	builder.WriteString(", ")
+	builder.WriteString("reversed=")
+	builder.WriteString(fmt.Sprintf("%v", _m.Reversed))
+	builder.WriteString(", ")
+	if v := _m.ReversedAt; v != nil {
+		builder.WriteString("reversed_at=")
 		builder.WriteString(v.Format(time.ANSIC))
 	}
 	builder.WriteString(", ")

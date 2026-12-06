@@ -102,10 +102,7 @@
               type="text"
               :disabled="registrationActionDisabled"
               class="input pl-11 pr-10"
-              :class="{
-                'border-green-500 focus:border-green-500 focus:ring-green-500': invitationValidation.valid,
-                'border-red-500 focus:border-red-500 focus:ring-red-500': invitationValidation.invalid || errors.invitation_code
-              }"
+              :class="{ 'border-green-500 focus:border-green-500 focus:ring-green-500': invitationValidation.valid, 'border-red-500 focus:border-red-500 focus:ring-red-500': invitationValidation.invalid || errors.invitation_code }"
               :placeholder="t('auth.invitationCodePlaceholder')"
               @input="handleInvitationCodeInput"
             />
@@ -171,10 +168,7 @@
               type="text"
               :disabled="registrationActionDisabled"
               class="input pl-11 pr-10"
-              :class="{
-                'border-green-500 focus:border-green-500 focus:ring-green-500': promoValidation.valid,
-                'border-red-500 focus:border-red-500 focus:ring-red-500': promoValidation.invalid
-              }"
+              :class="{ 'border-green-500 focus:border-green-500 focus:ring-green-500': promoValidation.valid, 'border-red-500 focus:border-red-500 focus:ring-red-500': promoValidation.invalid }"
               :placeholder="t('auth.promoCodePlaceholder')"
               @input="handlePromoCodeInput"
             />

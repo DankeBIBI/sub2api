@@ -92,12 +92,7 @@
               <code class="font-mono text-sm text-gray-900 dark:text-gray-100">{{ value }}</code>
               <button
                 @click="copyToClipboard(value)"
-                :class="[
-                  'flex items-center transition-colors',
-                  copiedCode === value
-                    ? 'text-green-500'
-                    : 'text-gray-400 hover:text-gray-600 dark:hover:text-gray-300'
-                ]"
+                :class="[ 'flex items-center transition-colors', copiedCode === value ? 'text-green-500' : 'text-gray-400 hover:text-gray-600 dark:hover:text-gray-300' ]"
                 :title="copiedCode === value ? t('admin.redeem.copied') : t('keys.copyToClipboard')"
               >
                 <Icon v-if="copiedCode !== value" name="copy" size="sm" :stroke-width="2" />
@@ -115,14 +110,7 @@
 
           <template #cell-type="{ value }">
             <span
-              :class="[
-                'badge',
-                value === 'balance'
-                  ? 'badge-success'
-                  : value === 'subscription'
-                    ? 'badge-warning'
-                    : 'badge-primary'
-              ]"
+              :class="[ 'badge', value === 'balance' ? 'badge-success' : value === 'subscription' ? 'badge-warning' : 'badge-primary' ]"
             >
               {{ t('admin.redeem.types.' + value) }}
             </span>
@@ -143,14 +131,7 @@
 
           <template #cell-status="{ value }">
             <span
-              :class="[
-                'badge',
-                value === 'unused'
-                  ? 'badge-success'
-                  : value === 'used'
-                    ? 'badge-gray'
-                    : 'badge-danger'
-              ]"
+              :class="[ 'badge', value === 'unused' ? 'badge-success' : value === 'used' ? 'badge-gray' : 'badge-danger' ]"
             >
               {{ t('admin.redeem.status.' + value) }}
             </span>
@@ -170,12 +151,7 @@
 
           <template #cell-expires_at="{ value, row }">
             <span
-              :class="[
-                'text-sm',
-                row.status === 'expired'
-                  ? 'text-red-600 dark:text-red-400'
-                  : 'text-gray-500 dark:text-dark-400'
-              ]"
+              :class="[ 'text-sm', row.status === 'expired' ? 'text-red-600 dark:text-red-400' : 'text-gray-500 dark:text-dark-400' ]"
             >
               {{ value ? formatDateTime(value) : t('admin.redeem.neverExpires') }}
             </span>
@@ -364,12 +340,7 @@
                   :key="option.value"
                   type="button"
                   @click="generateForm.expiry_option = option.value"
-                  :class="[
-                    'rounded-lg border px-3 py-2 text-sm transition-colors',
-                    generateForm.expiry_option === option.value
-                      ? 'border-primary-500 bg-primary-50 text-primary-700 dark:border-primary-400 dark:bg-primary-900/20 dark:text-primary-300'
-                      : 'border-gray-200 text-gray-700 hover:bg-gray-50 dark:border-dark-600 dark:text-gray-300 dark:hover:bg-dark-700'
-                  ]"
+                  :class="[ 'rounded-lg border px-3 py-2 text-sm transition-colors', generateForm.expiry_option === option.value ? 'border-primary-500 bg-primary-50 text-primary-700 dark:border-primary-400 dark:bg-primary-900/20 dark:text-primary-300' : 'border-gray-200 text-gray-700 hover:bg-gray-50 dark:border-dark-600 dark:text-gray-300 dark:hover:bg-dark-700' ]"
                 >
                   {{ option.label }}
                 </button>
@@ -583,10 +554,7 @@
           >
             <button
               @click="copyGeneratedCodes"
-              :class="[
-                'btn flex items-center gap-2 transition-all',
-                copiedAll ? 'btn-success' : 'btn-secondary'
-              ]"
+              :class="[ 'btn flex items-center gap-2 transition-all', copiedAll ? 'btn-success' : 'btn-secondary' ]"
             >
               <Icon v-if="!copiedAll" name="copy" size="sm" :stroke-width="2" />
               <svg v-else class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">

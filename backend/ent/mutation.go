@@ -20801,6 +20801,8 @@ type DolaVideoTaskMutation struct {
 	addpoll_failures     *int
 	billed               *bool
 	billed_at            *time.Time
+	reversed             *bool
+	reversed_at          *time.Time
 	user_deleted_at      *time.Time
 	created_at           *time.Time
 	updated_at           *time.Time
@@ -22207,6 +22209,91 @@ func (m *DolaVideoTaskMutation) ResetBilledAt() {
 	delete(m.clearedFields, dolavideotask.FieldBilledAt)
 }
 
+// SetReversed sets the "reversed" field.
+func (m *DolaVideoTaskMutation) SetReversed(b bool) {
+	m.reversed = &b
+}
+
+// Reversed returns the value of the "reversed" field in the mutation.
+func (m *DolaVideoTaskMutation) Reversed() (r bool, exists bool) {
+	v := m.reversed
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldReversed returns the old "reversed" field's value of the DolaVideoTask entity.
+// If the DolaVideoTask object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DolaVideoTaskMutation) OldReversed(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldReversed is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldReversed requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldReversed: %w", err)
+	}
+	return oldValue.Reversed, nil
+}
+
+// ResetReversed resets all changes to the "reversed" field.
+func (m *DolaVideoTaskMutation) ResetReversed() {
+	m.reversed = nil
+}
+
+// SetReversedAt sets the "reversed_at" field.
+func (m *DolaVideoTaskMutation) SetReversedAt(t time.Time) {
+	m.reversed_at = &t
+}
+
+// ReversedAt returns the value of the "reversed_at" field in the mutation.
+func (m *DolaVideoTaskMutation) ReversedAt() (r time.Time, exists bool) {
+	v := m.reversed_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldReversedAt returns the old "reversed_at" field's value of the DolaVideoTask entity.
+// If the DolaVideoTask object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DolaVideoTaskMutation) OldReversedAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldReversedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldReversedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldReversedAt: %w", err)
+	}
+	return oldValue.ReversedAt, nil
+}
+
+// ClearReversedAt clears the value of the "reversed_at" field.
+func (m *DolaVideoTaskMutation) ClearReversedAt() {
+	m.reversed_at = nil
+	m.clearedFields[dolavideotask.FieldReversedAt] = struct{}{}
+}
+
+// ReversedAtCleared returns if the "reversed_at" field was cleared in this mutation.
+func (m *DolaVideoTaskMutation) ReversedAtCleared() bool {
+	_, ok := m.clearedFields[dolavideotask.FieldReversedAt]
+	return ok
+}
+
+// ResetReversedAt resets all changes to the "reversed_at" field.
+func (m *DolaVideoTaskMutation) ResetReversedAt() {
+	m.reversed_at = nil
+	delete(m.clearedFields, dolavideotask.FieldReversedAt)
+}
+
 // SetUserDeletedAt sets the "user_deleted_at" field.
 func (m *DolaVideoTaskMutation) SetUserDeletedAt(t time.Time) {
 	m.user_deleted_at = &t
@@ -22411,7 +22498,7 @@ func (m *DolaVideoTaskMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *DolaVideoTaskMutation) Fields() []string {
-	fields := make([]string, 0, 31)
+	fields := make([]string, 0, 33)
 	if m.task_id != nil {
 		fields = append(fields, dolavideotask.FieldTaskID)
 	}
@@ -22493,6 +22580,12 @@ func (m *DolaVideoTaskMutation) Fields() []string {
 	if m.billed_at != nil {
 		fields = append(fields, dolavideotask.FieldBilledAt)
 	}
+	if m.reversed != nil {
+		fields = append(fields, dolavideotask.FieldReversed)
+	}
+	if m.reversed_at != nil {
+		fields = append(fields, dolavideotask.FieldReversedAt)
+	}
 	if m.user_deleted_at != nil {
 		fields = append(fields, dolavideotask.FieldUserDeletedAt)
 	}
@@ -22567,6 +22660,10 @@ func (m *DolaVideoTaskMutation) Field(name string) (ent.Value, bool) {
 		return m.Billed()
 	case dolavideotask.FieldBilledAt:
 		return m.BilledAt()
+	case dolavideotask.FieldReversed:
+		return m.Reversed()
+	case dolavideotask.FieldReversedAt:
+		return m.ReversedAt()
 	case dolavideotask.FieldUserDeletedAt:
 		return m.UserDeletedAt()
 	case dolavideotask.FieldCreatedAt:
@@ -22638,6 +22735,10 @@ func (m *DolaVideoTaskMutation) OldField(ctx context.Context, name string) (ent.
 		return m.OldBilled(ctx)
 	case dolavideotask.FieldBilledAt:
 		return m.OldBilledAt(ctx)
+	case dolavideotask.FieldReversed:
+		return m.OldReversed(ctx)
+	case dolavideotask.FieldReversedAt:
+		return m.OldReversedAt(ctx)
 	case dolavideotask.FieldUserDeletedAt:
 		return m.OldUserDeletedAt(ctx)
 	case dolavideotask.FieldCreatedAt:
@@ -22843,6 +22944,20 @@ func (m *DolaVideoTaskMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetBilledAt(v)
+		return nil
+	case dolavideotask.FieldReversed:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetReversed(v)
+		return nil
+	case dolavideotask.FieldReversedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetReversedAt(v)
 		return nil
 	case dolavideotask.FieldUserDeletedAt:
 		v, ok := value.(time.Time)
@@ -23061,6 +23176,9 @@ func (m *DolaVideoTaskMutation) ClearedFields() []string {
 	if m.FieldCleared(dolavideotask.FieldBilledAt) {
 		fields = append(fields, dolavideotask.FieldBilledAt)
 	}
+	if m.FieldCleared(dolavideotask.FieldReversedAt) {
+		fields = append(fields, dolavideotask.FieldReversedAt)
+	}
 	if m.FieldCleared(dolavideotask.FieldUserDeletedAt) {
 		fields = append(fields, dolavideotask.FieldUserDeletedAt)
 	}
@@ -23104,6 +23222,9 @@ func (m *DolaVideoTaskMutation) ClearField(name string) error {
 		return nil
 	case dolavideotask.FieldBilledAt:
 		m.ClearBilledAt()
+		return nil
+	case dolavideotask.FieldReversedAt:
+		m.ClearReversedAt()
 		return nil
 	case dolavideotask.FieldUserDeletedAt:
 		m.ClearUserDeletedAt()
@@ -23199,6 +23320,12 @@ func (m *DolaVideoTaskMutation) ResetField(name string) error {
 		return nil
 	case dolavideotask.FieldBilledAt:
 		m.ResetBilledAt()
+		return nil
+	case dolavideotask.FieldReversed:
+		m.ResetReversed()
+		return nil
+	case dolavideotask.FieldReversedAt:
+		m.ResetReversedAt()
 		return nil
 	case dolavideotask.FieldUserDeletedAt:
 		m.ResetUserDeletedAt()

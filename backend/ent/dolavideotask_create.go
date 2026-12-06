@@ -368,6 +368,34 @@ func (_c *DolaVideoTaskCreate) SetNillableBilledAt(v *time.Time) *DolaVideoTaskC
 	return _c
 }
 
+// SetReversed sets the "reversed" field.
+func (_c *DolaVideoTaskCreate) SetReversed(v bool) *DolaVideoTaskCreate {
+	_c.mutation.SetReversed(v)
+	return _c
+}
+
+// SetNillableReversed sets the "reversed" field if the given value is not nil.
+func (_c *DolaVideoTaskCreate) SetNillableReversed(v *bool) *DolaVideoTaskCreate {
+	if v != nil {
+		_c.SetReversed(*v)
+	}
+	return _c
+}
+
+// SetReversedAt sets the "reversed_at" field.
+func (_c *DolaVideoTaskCreate) SetReversedAt(v time.Time) *DolaVideoTaskCreate {
+	_c.mutation.SetReversedAt(v)
+	return _c
+}
+
+// SetNillableReversedAt sets the "reversed_at" field if the given value is not nil.
+func (_c *DolaVideoTaskCreate) SetNillableReversedAt(v *time.Time) *DolaVideoTaskCreate {
+	if v != nil {
+		_c.SetReversedAt(*v)
+	}
+	return _c
+}
+
 // SetUserDeletedAt sets the "user_deleted_at" field.
 func (_c *DolaVideoTaskCreate) SetUserDeletedAt(v time.Time) *DolaVideoTaskCreate {
 	_c.mutation.SetUserDeletedAt(v)
@@ -519,6 +547,10 @@ func (_c *DolaVideoTaskCreate) defaults() {
 		v := dolavideotask.DefaultBilled
 		_c.mutation.SetBilled(v)
 	}
+	if _, ok := _c.mutation.Reversed(); !ok {
+		v := dolavideotask.DefaultReversed
+		_c.mutation.SetReversed(v)
+	}
 	if _, ok := _c.mutation.CreatedAt(); !ok {
 		v := dolavideotask.DefaultCreatedAt()
 		_c.mutation.SetCreatedAt(v)
@@ -637,6 +669,9 @@ func (_c *DolaVideoTaskCreate) check() error {
 	}
 	if _, ok := _c.mutation.Billed(); !ok {
 		return &ValidationError{Name: "billed", err: errors.New(`ent: missing required field "DolaVideoTask.billed"`)}
+	}
+	if _, ok := _c.mutation.Reversed(); !ok {
+		return &ValidationError{Name: "reversed", err: errors.New(`ent: missing required field "DolaVideoTask.reversed"`)}
 	}
 	if _, ok := _c.mutation.CreatedAt(); !ok {
 		return &ValidationError{Name: "created_at", err: errors.New(`ent: missing required field "DolaVideoTask.created_at"`)}
@@ -778,6 +813,14 @@ func (_c *DolaVideoTaskCreate) createSpec() (*DolaVideoTask, *sqlgraph.CreateSpe
 	if value, ok := _c.mutation.BilledAt(); ok {
 		_spec.SetField(dolavideotask.FieldBilledAt, field.TypeTime, value)
 		_node.BilledAt = &value
+	}
+	if value, ok := _c.mutation.Reversed(); ok {
+		_spec.SetField(dolavideotask.FieldReversed, field.TypeBool, value)
+		_node.Reversed = value
+	}
+	if value, ok := _c.mutation.ReversedAt(); ok {
+		_spec.SetField(dolavideotask.FieldReversedAt, field.TypeTime, value)
+		_node.ReversedAt = &value
 	}
 	if value, ok := _c.mutation.UserDeletedAt(); ok {
 		_spec.SetField(dolavideotask.FieldUserDeletedAt, field.TypeTime, value)
@@ -1270,6 +1313,36 @@ func (u *DolaVideoTaskUpsert) UpdateBilledAt() *DolaVideoTaskUpsert {
 // ClearBilledAt clears the value of the "billed_at" field.
 func (u *DolaVideoTaskUpsert) ClearBilledAt() *DolaVideoTaskUpsert {
 	u.SetNull(dolavideotask.FieldBilledAt)
+	return u
+}
+
+// SetReversed sets the "reversed" field.
+func (u *DolaVideoTaskUpsert) SetReversed(v bool) *DolaVideoTaskUpsert {
+	u.Set(dolavideotask.FieldReversed, v)
+	return u
+}
+
+// UpdateReversed sets the "reversed" field to the value that was provided on create.
+func (u *DolaVideoTaskUpsert) UpdateReversed() *DolaVideoTaskUpsert {
+	u.SetExcluded(dolavideotask.FieldReversed)
+	return u
+}
+
+// SetReversedAt sets the "reversed_at" field.
+func (u *DolaVideoTaskUpsert) SetReversedAt(v time.Time) *DolaVideoTaskUpsert {
+	u.Set(dolavideotask.FieldReversedAt, v)
+	return u
+}
+
+// UpdateReversedAt sets the "reversed_at" field to the value that was provided on create.
+func (u *DolaVideoTaskUpsert) UpdateReversedAt() *DolaVideoTaskUpsert {
+	u.SetExcluded(dolavideotask.FieldReversedAt)
+	return u
+}
+
+// ClearReversedAt clears the value of the "reversed_at" field.
+func (u *DolaVideoTaskUpsert) ClearReversedAt() *DolaVideoTaskUpsert {
+	u.SetNull(dolavideotask.FieldReversedAt)
 	return u
 }
 
@@ -1863,6 +1936,41 @@ func (u *DolaVideoTaskUpsertOne) UpdateBilledAt() *DolaVideoTaskUpsertOne {
 func (u *DolaVideoTaskUpsertOne) ClearBilledAt() *DolaVideoTaskUpsertOne {
 	return u.Update(func(s *DolaVideoTaskUpsert) {
 		s.ClearBilledAt()
+	})
+}
+
+// SetReversed sets the "reversed" field.
+func (u *DolaVideoTaskUpsertOne) SetReversed(v bool) *DolaVideoTaskUpsertOne {
+	return u.Update(func(s *DolaVideoTaskUpsert) {
+		s.SetReversed(v)
+	})
+}
+
+// UpdateReversed sets the "reversed" field to the value that was provided on create.
+func (u *DolaVideoTaskUpsertOne) UpdateReversed() *DolaVideoTaskUpsertOne {
+	return u.Update(func(s *DolaVideoTaskUpsert) {
+		s.UpdateReversed()
+	})
+}
+
+// SetReversedAt sets the "reversed_at" field.
+func (u *DolaVideoTaskUpsertOne) SetReversedAt(v time.Time) *DolaVideoTaskUpsertOne {
+	return u.Update(func(s *DolaVideoTaskUpsert) {
+		s.SetReversedAt(v)
+	})
+}
+
+// UpdateReversedAt sets the "reversed_at" field to the value that was provided on create.
+func (u *DolaVideoTaskUpsertOne) UpdateReversedAt() *DolaVideoTaskUpsertOne {
+	return u.Update(func(s *DolaVideoTaskUpsert) {
+		s.UpdateReversedAt()
+	})
+}
+
+// ClearReversedAt clears the value of the "reversed_at" field.
+func (u *DolaVideoTaskUpsertOne) ClearReversedAt() *DolaVideoTaskUpsertOne {
+	return u.Update(func(s *DolaVideoTaskUpsert) {
+		s.ClearReversedAt()
 	})
 }
 
@@ -2630,6 +2738,41 @@ func (u *DolaVideoTaskUpsertBulk) UpdateBilledAt() *DolaVideoTaskUpsertBulk {
 func (u *DolaVideoTaskUpsertBulk) ClearBilledAt() *DolaVideoTaskUpsertBulk {
 	return u.Update(func(s *DolaVideoTaskUpsert) {
 		s.ClearBilledAt()
+	})
+}
+
+// SetReversed sets the "reversed" field.
+func (u *DolaVideoTaskUpsertBulk) SetReversed(v bool) *DolaVideoTaskUpsertBulk {
+	return u.Update(func(s *DolaVideoTaskUpsert) {
+		s.SetReversed(v)
+	})
+}
+
+// UpdateReversed sets the "reversed" field to the value that was provided on create.
+func (u *DolaVideoTaskUpsertBulk) UpdateReversed() *DolaVideoTaskUpsertBulk {
+	return u.Update(func(s *DolaVideoTaskUpsert) {
+		s.UpdateReversed()
+	})
+}
+
+// SetReversedAt sets the "reversed_at" field.
+func (u *DolaVideoTaskUpsertBulk) SetReversedAt(v time.Time) *DolaVideoTaskUpsertBulk {
+	return u.Update(func(s *DolaVideoTaskUpsert) {
+		s.SetReversedAt(v)
+	})
+}
+
+// UpdateReversedAt sets the "reversed_at" field to the value that was provided on create.
+func (u *DolaVideoTaskUpsertBulk) UpdateReversedAt() *DolaVideoTaskUpsertBulk {
+	return u.Update(func(s *DolaVideoTaskUpsert) {
+		s.UpdateReversedAt()
+	})
+}
+
+// ClearReversedAt clears the value of the "reversed_at" field.
+func (u *DolaVideoTaskUpsertBulk) ClearReversedAt() *DolaVideoTaskUpsertBulk {
+	return u.Update(func(s *DolaVideoTaskUpsert) {
+		s.ClearReversedAt()
 	})
 }
 

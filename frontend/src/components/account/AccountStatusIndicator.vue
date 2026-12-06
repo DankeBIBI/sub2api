@@ -83,13 +83,7 @@
     <!-- Model Status Indicators (普通限流 / 超量请求中) -->
     <div
       v-if="activeModelStatuses.length > 0"
-      :class="[
-        activeModelStatuses.length <= 4
-          ? 'flex flex-col gap-1'
-          : activeModelStatuses.length <= 8
-            ? 'columns-2 gap-x-2'
-            : 'columns-3 gap-x-2'
-      ]"
+      :class="[ activeModelStatuses.length <= 4 ? 'flex flex-col gap-1' : activeModelStatuses.length <= 8 ? 'columns-2 gap-x-2' : 'columns-3 gap-x-2' ]"
     >
       <div v-for="item in activeModelStatuses" :key="`${item.kind}-${item.model}`" class="group relative mb-1 break-inside-avoid">
         <!-- 积分已用尽 -->

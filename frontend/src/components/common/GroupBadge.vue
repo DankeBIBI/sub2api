@@ -1,9 +1,6 @@
 <template>
   <span
-    :class="[
-      'inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-xs font-medium transition-colors',
-      badgeClass
-    ]"
+    :class="[ 'inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-xs font-medium transition-colors', badgeClass ]"
   >
     <!-- Platform logo -->
     <PlatformIcon v-if="platform" :platform="platform" size="sm" />
@@ -131,7 +128,7 @@ const labelClass = computed(() => {
 
   if (!isSubscription.value) {
     // Standard: subtle background (不再为专属倍率使用不同的背景色)
-    return `${base} bg-black/10 dark:bg-white/10`
+    return `${base} bg-black/10 dark:bg-accent-800`
   }
 
   // 订阅类型：根据剩余天数显示不同颜色

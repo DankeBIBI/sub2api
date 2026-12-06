@@ -76,7 +76,7 @@ onUnmounted(() => {
 }
 
 .table-scroll-container :deep(thead) {
-  @apply bg-gray-50/80 dark:bg-dark-800/80 backdrop-blur-sm;
+  @apply bg-accent-300 dark:bg-dark-800/80 ;
 }
 
 .table-scroll-container :deep(tbody) {

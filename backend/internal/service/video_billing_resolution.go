@@ -31,6 +31,31 @@ func NormalizeVideoBillingDurationSecondsOrDefault(durationSeconds int) int {
 	return durationSeconds
 }
 
+// NormalizeVideoBillingDurationSecondsOrDefaultForModel 是按模型归一化计费时长的入口。
+//
+// 上限与默认值是**逐产品**的，不能全局共用：xAI/Grok 卖 1-15 秒、缺省 8 秒；
+// dola 按模型卖不同档位（dola-seedance-2.5 最长 30 秒，缺省 5 秒，见
+// dola_video_pricing.go）。用 xAI 的 15 秒上限去收 dola 的 30 秒请求会少收 50%。
+//
+// 未命中 dola 表的模型一律走 xAI 常量，grok 行为与
+// NormalizeVideoBillingDurationSecondsOrDefault 完全一致。
+func NormalizeVideoBillingDurationSecondsOrDefaultForModel(model string, durationSeconds int) int {
+	rule, ok := lookupDolaVideoBillingDurationRule(model)
+	if !ok {
+		return NormalizeVideoBillingDurationSecondsOrDefault(durationSeconds)
+	}
+	if durationSeconds <= 0 {
+		return rule.defaultBillingSeconds
+	}
+	if durationSeconds < VideoBillingMinDurationSeconds {
+		return VideoBillingMinDurationSeconds
+	}
+	if durationSeconds > rule.maxBillingSeconds {
+		return rule.maxBillingSeconds
+	}
+	return durationSeconds
+}
+
 // LookupVideoBillingResolution 归一化分辨率并报告是否为已知档位。
 // 配置解析路径必须用它而不是 OrDefault：把无法识别的档位（如 "4k"、拼错的
 // "1080i"）静默折算成 480p，会让管理员配的高分辨率单价被挂到低分辨率档上。

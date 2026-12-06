@@ -114,6 +114,18 @@ func (f *fakeDolaSubmitStore) UpdateDolaCheckResult(
 	return nil
 }
 
+// ListTasks 让所有以本 fake 为基座的 store 满足 DolaVideoStore。
+//
+// 后台任务列表与提交/计费路径无关，因此这里返回空结果而不是 panic：
+// 上层若误调了它，最坏结果只是一次空列表，而 panic 会让
+// 「加一个 ListTasks 方法」这种无害改动连带打断十几条无关用例。
+func (f *fakeDolaSubmitStore) ListTasks(
+	_ context.Context,
+	_ DolaTaskListFilter,
+) ([]DolaVideoTaskRecord, int64, error) {
+	return nil, 0, nil
+}
+
 // fakeDolaSubmitPool 记录账号池被查询次数。
 type fakeDolaSubmitPool struct {
 	listCalls int

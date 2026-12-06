@@ -136,24 +136,7 @@
 
           <template #cell-platform="{ value }">
             <span
-              :class="[
-                'inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium',
-                value === 'anthropic'
-                  ? 'bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400'
-                  : value === 'openai'
-                    ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400'
-                    : value === 'antigravity'
-                      ? 'bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-400'
-                      : value === 'grok'
-                        ? 'bg-zinc-200 text-zinc-800 dark:bg-zinc-700 dark:text-zinc-100'
-                        : value === 'kimi'
-                          ? 'bg-pink-100 text-pink-700 dark:bg-pink-900/30 dark:text-pink-400'
-                          : value === 'zhipu'
-                            ? 'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/30 dark:text-indigo-400'
-                            : value === 'deepseek'
-                              ? 'bg-teal-100 text-teal-700 dark:bg-teal-900/30 dark:text-teal-400'
-                              : 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400',
-              ]"
+              :class="[ 'inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium', value === 'anthropic' ? 'bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400' : value === 'openai' ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400' : value === 'antigravity' ? 'bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-400' : value === 'grok' ? 'bg-zinc-200 text-zinc-800 dark:bg-zinc-700 dark:text-zinc-100' : value === 'kimi' ? 'bg-pink-100 text-pink-700 dark:bg-pink-900/30 dark:text-pink-400' : value === 'zhipu' ? 'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/30 dark:text-indigo-400' : value === 'deepseek' ? 'bg-teal-100 text-teal-700 dark:bg-teal-900/30 dark:text-teal-400' : 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400', ]"
             >
               <PlatformIcon :platform="value" size="xs" />
               {{ t("admin.groups.platforms." + value) }}
@@ -164,12 +147,7 @@
             <div class="space-y-1">
               <!-- Type Badge -->
               <span
-                :class="[
-                  'inline-block rounded-full px-2 py-0.5 text-xs font-medium',
-                  row.subscription_type === 'subscription'
-                    ? 'bg-violet-100 text-violet-700 dark:bg-violet-900/30 dark:text-violet-400'
-                    : 'bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-300',
-                ]"
+                :class="[ 'inline-block rounded-full px-2 py-0.5 text-xs font-medium', row.subscription_type === 'subscription' ? 'bg-violet-100 text-violet-700 dark:bg-violet-900/30 dark:text-violet-400' : 'bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-300', ]"
               >
                 {{
                   row.subscription_type === "subscription"
@@ -198,12 +176,7 @@
                     >
                     <span
                       v-else
-                      :class="
-                        getQuotaUsageClass(
-                          usageMap.get(row.id)?.today_cost ?? 0,
-                          row.daily_limit_usd
-                        )
-                      "
+                      :class=" getQuotaUsageClass( usageMap.get(row.id)?.today_cost ?? 0, row.daily_limit_usd )"
                       >{{
                         formatUsd(usageMap.get(row.id)?.today_cost ?? 0)
                       }}</span
@@ -364,10 +337,7 @@
 
           <template #cell-status="{ value }">
             <span
-              :class="[
-                'badge',
-                value === 'active' ? 'badge-success' : 'badge-danger',
-              ]"
+              :class="[ 'badge', value === 'active' ? 'badge-success' : 'badge-danger', ]"
             >
               {{ t("admin.accounts.status." + value) }}
             </span>
@@ -685,18 +655,10 @@
             <button
               type="button"
               @click="createForm.is_exclusive = !createForm.is_exclusive"
-              :class="[
-                'relative inline-flex h-6 w-11 items-center rounded-full transition-colors',
-                createForm.is_exclusive
-                  ? 'bg-primary-500'
-                  : 'bg-gray-300 dark:bg-dark-600',
-              ]"
+              :class="[ 'relative inline-flex h-6 w-11 items-center rounded-full transition-colors', createForm.is_exclusive ? 'bg-primary-500' : 'bg-gray-300 dark:bg-dark-600', ]"
             >
               <span
-                :class="[
-                  'inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform',
-                  createForm.is_exclusive ? 'translate-x-6' : 'translate-x-1',
-                ]"
+                :class="[ 'inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform', createForm.is_exclusive ? 'translate-x-6' : 'translate-x-1', ]"
               />
             </button>
             <span class="text-sm text-gray-500 dark:text-gray-400">
@@ -784,24 +746,16 @@
             <button
               type="button"
               @click="createModelsListState.enabled = !createModelsListState.enabled"
-              :class="[
-                'relative inline-flex h-6 w-11 flex-shrink-0 items-center rounded-full transition-colors',
-                createModelsListState.enabled
-                  ? 'bg-primary-500'
-                  : 'bg-gray-300 dark:bg-dark-600',
-              ]"
+              :class="[ 'relative inline-flex h-6 w-11 flex-shrink-0 items-center rounded-full transition-colors', createModelsListState.enabled ? 'bg-primary-500' : 'bg-gray-300 dark:bg-dark-600', ]"
             >
               <span
-                :class="[
-                  'inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform',
-                  createModelsListState.enabled ? 'translate-x-6' : 'translate-x-1',
-                ]"
+                :class="[ 'inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform', createModelsListState.enabled ? 'translate-x-6' : 'translate-x-1', ]"
               />
             </button>
           </div>
           <div
             v-if="createModelsListState.enabled"
-            class="overflow-hidden rounded-lg border border-gray-200 bg-gray-50/50 dark:border-dark-600 dark:bg-dark-800/40"
+            class="overflow-hidden rounded-lg border border-gray-200 bg-accent-300 dark:border-dark-600 dark:bg-dark-800/40"
           >
             <div
               v-if="!createModelsListLoading && createModelsListState.items.length > 0"
@@ -1365,18 +1319,10 @@
             <button
               type="button"
               @click="createForm.mcp_xml_inject = !createForm.mcp_xml_inject"
-              :class="[
-                'relative inline-flex h-6 w-11 items-center rounded-full transition-colors',
-                createForm.mcp_xml_inject
-                  ? 'bg-primary-500'
-                  : 'bg-gray-300 dark:bg-dark-600',
-              ]"
+              :class="[ 'relative inline-flex h-6 w-11 items-center rounded-full transition-colors', createForm.mcp_xml_inject ? 'bg-primary-500' : 'bg-gray-300 dark:bg-dark-600', ]"
             >
               <span
-                :class="[
-                  'inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform',
-                  createForm.mcp_xml_inject ? 'translate-x-6' : 'translate-x-1',
-                ]"
+                :class="[ 'inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform', createForm.mcp_xml_inject ? 'translate-x-6' : 'translate-x-1', ]"
               />
             </button>
             <span class="text-sm text-gray-500 dark:text-gray-400">
@@ -1425,20 +1371,10 @@
               @click="
                 createForm.claude_code_only = !createForm.claude_code_only
               "
-              :class="[
-                'relative inline-flex h-6 w-11 items-center rounded-full transition-colors',
-                createForm.claude_code_only
-                  ? 'bg-primary-500'
-                  : 'bg-gray-300 dark:bg-dark-600',
-              ]"
+              :class="[ 'relative inline-flex h-6 w-11 items-center rounded-full transition-colors', createForm.claude_code_only ? 'bg-primary-500' : 'bg-gray-300 dark:bg-dark-600', ]"
             >
               <span
-                :class="[
-                  'inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform',
-                  createForm.claude_code_only
-                    ? 'translate-x-6'
-                    : 'translate-x-1',
-                ]"
+                :class="[ 'inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform', createForm.claude_code_only ? 'translate-x-6' : 'translate-x-1', ]"
               />
             </button>
             <span class="text-sm text-gray-500 dark:text-gray-400">
@@ -1602,17 +1538,11 @@
               data-testid="create-force-openai-fast"
               @click="createForm.force_openai_fast = !createForm.force_openai_fast"
               class="relative inline-flex h-6 w-12 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none"
-              :class="
-                createForm.force_openai_fast
-                  ? 'bg-primary-500'
-                  : 'bg-gray-300 dark:bg-dark-600'
-              "
+              :class=" createForm.force_openai_fast ? 'bg-primary-500' : 'bg-gray-300 dark:bg-dark-600'"
             >
               <span
                 class="pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out"
-                :class="
-                  createForm.force_openai_fast ? 'translate-x-6' : 'translate-x-1'
-                "
+                :class=" createForm.force_openai_fast ? 'translate-x-6' : 'translate-x-1'"
               />
             </button>
           </div>
@@ -1631,17 +1561,11 @@
               data-testid="create-free-openai-fast"
               @click="createForm.free_openai_fast = !createForm.free_openai_fast"
               class="relative inline-flex h-6 w-12 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none"
-              :class="
-                createForm.free_openai_fast
-                  ? 'bg-emerald-500'
-                  : 'bg-gray-300 dark:bg-dark-600'
-              "
+              :class=" createForm.free_openai_fast ? 'bg-emerald-500' : 'bg-gray-300 dark:bg-dark-600'"
             >
               <span
                 class="pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out"
-                :class="
-                  createForm.free_openai_fast ? 'translate-x-6' : 'translate-x-1'
-                "
+                :class=" createForm.free_openai_fast ? 'translate-x-6' : 'translate-x-1'"
               />
             </button>
           </div>
@@ -1666,11 +1590,7 @@
               type="button"
               @click="toggleLive('create')"
               class="relative inline-flex h-6 w-12 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none"
-              :class="
-                createForm.allow_live
-                  ? 'bg-primary-500'
-                  : 'bg-gray-300 dark:bg-dark-600'
-              "
+              :class=" createForm.allow_live ? 'bg-primary-500' : 'bg-gray-300 dark:bg-dark-600'"
             >
               <span
                 class="pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out"
@@ -1704,19 +1624,11 @@
                   !createForm.allow_messages_dispatch
               "
               class="relative inline-flex h-6 w-12 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none"
-              :class="
-                createForm.allow_messages_dispatch
-                  ? 'bg-primary-500'
-                  : 'bg-gray-300 dark:bg-dark-600'
-              "
+              :class=" createForm.allow_messages_dispatch ? 'bg-primary-500' : 'bg-gray-300 dark:bg-dark-600'"
             >
               <span
                 class="pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out"
-                :class="
-                  createForm.allow_messages_dispatch
-                    ? 'translate-x-6'
-                    : 'translate-x-1'
-                "
+                :class=" createForm.allow_messages_dispatch ? 'translate-x-6' : 'translate-x-1'"
               />
             </button>
           </div>
@@ -1735,7 +1647,7 @@
               class="relative overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm dark:border-dark-600 dark:bg-dark-800"
             >
               <div
-                class="border-b border-gray-100 bg-gray-50/80 px-4 py-3 dark:border-dark-700 dark:bg-dark-700/50"
+                class="border-b border-gray-100 bg-accent-300 px-4 py-3 dark:border-dark-700 dark:bg-dark-700/50"
               >
                 <div class="flex items-center gap-2">
                   <div class="h-2 w-2 rounded-full bg-blue-500"></div>
@@ -1821,7 +1733,7 @@
                 </div>
               </div>
 
-              <div class="p-4 bg-gray-50/30 dark:bg-dark-800/30">
+              <div class="p-4 bg-accent-300 dark:bg-dark-800/30">
                 <div
                   v-if="createForm.exact_model_mappings.length === 0"
                   class="flex items-center justify-between gap-3 rounded-xl border-2 border-dashed border-primary-200 bg-white px-5 py-4 text-sm text-primary-700 transition-colors hover:border-primary-300 dark:border-primary-900/40 dark:bg-dark-800 dark:text-primary-300 dark:hover:border-primary-800"
@@ -1949,19 +1861,11 @@
                 createForm.require_oauth_only = !createForm.require_oauth_only
               "
               class="relative inline-flex h-6 w-12 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none"
-              :class="
-                createForm.require_oauth_only
-                  ? 'bg-primary-500'
-                  : 'bg-gray-300 dark:bg-dark-600'
-              "
+              :class=" createForm.require_oauth_only ? 'bg-primary-500' : 'bg-gray-300 dark:bg-dark-600'"
             >
               <span
                 class="pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out"
-                :class="
-                  createForm.require_oauth_only
-                    ? 'translate-x-6'
-                    : 'translate-x-1'
-                "
+                :class=" createForm.require_oauth_only ? 'translate-x-6' : 'translate-x-1'"
               />
             </button>
           </div>
@@ -1986,19 +1890,11 @@
                 createForm.require_privacy_set = !createForm.require_privacy_set
               "
               class="relative inline-flex h-6 w-12 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none"
-              :class="
-                createForm.require_privacy_set
-                  ? 'bg-primary-500'
-                  : 'bg-gray-300 dark:bg-dark-600'
-              "
+              :class=" createForm.require_privacy_set ? 'bg-primary-500' : 'bg-gray-300 dark:bg-dark-600'"
             >
               <span
                 class="pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out"
-                :class="
-                  createForm.require_privacy_set
-                    ? 'translate-x-6'
-                    : 'translate-x-1'
-                "
+                :class=" createForm.require_privacy_set ? 'translate-x-6' : 'translate-x-1'"
               />
             </button>
           </div>
@@ -2063,20 +1959,10 @@
                 createForm.model_routing_enabled =
                   !createForm.model_routing_enabled
               "
-              :class="[
-                'relative inline-flex h-6 w-11 items-center rounded-full transition-colors',
-                createForm.model_routing_enabled
-                  ? 'bg-primary-500'
-                  : 'bg-gray-300 dark:bg-dark-600',
-              ]"
+              :class="[ 'relative inline-flex h-6 w-11 items-center rounded-full transition-colors', createForm.model_routing_enabled ? 'bg-primary-500' : 'bg-gray-300 dark:bg-dark-600', ]"
             >
               <span
-                :class="[
-                  'inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform',
-                  createForm.model_routing_enabled
-                    ? 'translate-x-6'
-                    : 'translate-x-1',
-                ]"
+                :class="[ 'inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform', createForm.model_routing_enabled ? 'translate-x-6' : 'translate-x-1', ]"
               />
             </button>
             <span class="text-sm text-gray-500 dark:text-gray-400">
@@ -2175,11 +2061,7 @@
                           type="button"
                           @click="selectAccount(rule, account)"
                           class="w-full px-3 py-2 text-left text-sm hover:bg-gray-100 dark:hover:bg-dark-700"
-                          :class="{
-                            'opacity-50': rule.accounts.some(
-                              (a) => a.id === account.id,
-                            ),
-                          }"
+                          :class="{ 'opacity-50': rule.accounts.some( (a) => a.id === account.id, ), }"
                           :disabled="
                             rule.accounts.some((a) => a.id === account.id)
                           "
@@ -2481,18 +2363,10 @@
             <button
               type="button"
               @click="editForm.is_exclusive = !editForm.is_exclusive"
-              :class="[
-                'relative inline-flex h-6 w-11 items-center rounded-full transition-colors',
-                editForm.is_exclusive
-                  ? 'bg-primary-500'
-                  : 'bg-gray-300 dark:bg-dark-600',
-              ]"
+              :class="[ 'relative inline-flex h-6 w-11 items-center rounded-full transition-colors', editForm.is_exclusive ? 'bg-primary-500' : 'bg-gray-300 dark:bg-dark-600', ]"
             >
               <span
-                :class="[
-                  'inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform',
-                  editForm.is_exclusive ? 'translate-x-6' : 'translate-x-1',
-                ]"
+                :class="[ 'inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform', editForm.is_exclusive ? 'translate-x-6' : 'translate-x-1', ]"
               />
             </button>
             <span class="text-sm text-gray-500 dark:text-gray-400">
@@ -2585,24 +2459,16 @@
             <button
               type="button"
               @click="editModelsListState.enabled = !editModelsListState.enabled"
-              :class="[
-                'relative inline-flex h-6 w-11 flex-shrink-0 items-center rounded-full transition-colors',
-                editModelsListState.enabled
-                  ? 'bg-primary-500'
-                  : 'bg-gray-300 dark:bg-dark-600',
-              ]"
+              :class="[ 'relative inline-flex h-6 w-11 flex-shrink-0 items-center rounded-full transition-colors', editModelsListState.enabled ? 'bg-primary-500' : 'bg-gray-300 dark:bg-dark-600', ]"
             >
               <span
-                :class="[
-                  'inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform',
-                  editModelsListState.enabled ? 'translate-x-6' : 'translate-x-1',
-                ]"
+                :class="[ 'inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform', editModelsListState.enabled ? 'translate-x-6' : 'translate-x-1', ]"
               />
             </button>
           </div>
           <div
             v-if="editModelsListState.enabled"
-            class="overflow-hidden rounded-lg border border-gray-200 bg-gray-50/50 dark:border-dark-600 dark:bg-dark-800/40"
+            class="overflow-hidden rounded-lg border border-gray-200 bg-accent-300 dark:border-dark-600 dark:bg-dark-800/40"
           >
             <div
               v-if="!editModelsListLoading && editModelsListState.items.length > 0"
@@ -3166,18 +3032,10 @@
             <button
               type="button"
               @click="editForm.mcp_xml_inject = !editForm.mcp_xml_inject"
-              :class="[
-                'relative inline-flex h-6 w-11 items-center rounded-full transition-colors',
-                editForm.mcp_xml_inject
-                  ? 'bg-primary-500'
-                  : 'bg-gray-300 dark:bg-dark-600',
-              ]"
+              :class="[ 'relative inline-flex h-6 w-11 items-center rounded-full transition-colors', editForm.mcp_xml_inject ? 'bg-primary-500' : 'bg-gray-300 dark:bg-dark-600', ]"
             >
               <span
-                :class="[
-                  'inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform',
-                  editForm.mcp_xml_inject ? 'translate-x-6' : 'translate-x-1',
-                ]"
+                :class="[ 'inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform', editForm.mcp_xml_inject ? 'translate-x-6' : 'translate-x-1', ]"
               />
             </button>
             <span class="text-sm text-gray-500 dark:text-gray-400">
@@ -3224,18 +3082,10 @@
             <button
               type="button"
               @click="editForm.claude_code_only = !editForm.claude_code_only"
-              :class="[
-                'relative inline-flex h-6 w-11 items-center rounded-full transition-colors',
-                editForm.claude_code_only
-                  ? 'bg-primary-500'
-                  : 'bg-gray-300 dark:bg-dark-600',
-              ]"
+              :class="[ 'relative inline-flex h-6 w-11 items-center rounded-full transition-colors', editForm.claude_code_only ? 'bg-primary-500' : 'bg-gray-300 dark:bg-dark-600', ]"
             >
               <span
-                :class="[
-                  'inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform',
-                  editForm.claude_code_only ? 'translate-x-6' : 'translate-x-1',
-                ]"
+                :class="[ 'inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform', editForm.claude_code_only ? 'translate-x-6' : 'translate-x-1', ]"
               />
             </button>
             <span class="text-sm text-gray-500 dark:text-gray-400">
@@ -3399,17 +3249,11 @@
               data-testid="edit-force-openai-fast"
               @click="editForm.force_openai_fast = !editForm.force_openai_fast"
               class="relative inline-flex h-6 w-12 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none"
-              :class="
-                editForm.force_openai_fast
-                  ? 'bg-primary-500'
-                  : 'bg-gray-300 dark:bg-dark-600'
-              "
+              :class=" editForm.force_openai_fast ? 'bg-primary-500' : 'bg-gray-300 dark:bg-dark-600'"
             >
               <span
                 class="pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out"
-                :class="
-                  editForm.force_openai_fast ? 'translate-x-6' : 'translate-x-1'
-                "
+                :class=" editForm.force_openai_fast ? 'translate-x-6' : 'translate-x-1'"
               />
             </button>
           </div>
@@ -3428,17 +3272,11 @@
               data-testid="edit-free-openai-fast"
               @click="editForm.free_openai_fast = !editForm.free_openai_fast"
               class="relative inline-flex h-6 w-12 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none"
-              :class="
-                editForm.free_openai_fast
-                  ? 'bg-emerald-500'
-                  : 'bg-gray-300 dark:bg-dark-600'
-              "
+              :class=" editForm.free_openai_fast ? 'bg-emerald-500' : 'bg-gray-300 dark:bg-dark-600'"
             >
               <span
                 class="pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out"
-                :class="
-                  editForm.free_openai_fast ? 'translate-x-6' : 'translate-x-1'
-                "
+                :class=" editForm.free_openai_fast ? 'translate-x-6' : 'translate-x-1'"
               />
             </button>
           </div>
@@ -3463,11 +3301,7 @@
               type="button"
               @click="toggleLive('edit')"
               class="relative inline-flex h-6 w-12 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none"
-              :class="
-                editForm.allow_live
-                  ? 'bg-primary-500'
-                  : 'bg-gray-300 dark:bg-dark-600'
-              "
+              :class=" editForm.allow_live ? 'bg-primary-500' : 'bg-gray-300 dark:bg-dark-600'"
             >
               <span
                 class="pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out"
@@ -3501,19 +3335,11 @@
                   !editForm.allow_messages_dispatch
               "
               class="relative inline-flex h-6 w-12 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none"
-              :class="
-                editForm.allow_messages_dispatch
-                  ? 'bg-primary-500'
-                  : 'bg-gray-300 dark:bg-dark-600'
-              "
+              :class=" editForm.allow_messages_dispatch ? 'bg-primary-500' : 'bg-gray-300 dark:bg-dark-600'"
             >
               <span
                 class="pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out"
-                :class="
-                  editForm.allow_messages_dispatch
-                    ? 'translate-x-6'
-                    : 'translate-x-1'
-                "
+                :class=" editForm.allow_messages_dispatch ? 'translate-x-6' : 'translate-x-1'"
               />
             </button>
           </div>
@@ -3531,7 +3357,7 @@
               class="relative overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm dark:border-dark-600 dark:bg-dark-800"
             >
               <div
-                class="border-b border-gray-100 bg-gray-50/80 px-4 py-3 dark:border-dark-700 dark:bg-dark-700/50"
+                class="border-b border-gray-100 bg-accent-300 px-4 py-3 dark:border-dark-700 dark:bg-dark-700/50"
               >
                 <div class="flex items-center gap-2">
                   <div class="h-2 w-2 rounded-full bg-blue-500"></div>
@@ -3617,7 +3443,7 @@
                 </div>
               </div>
 
-              <div class="p-4 bg-gray-50/30 dark:bg-dark-800/30">
+              <div class="p-4 bg-accent-300 dark:bg-dark-800/30">
                 <div
                   v-if="editForm.exact_model_mappings.length === 0"
                   class="flex items-center justify-between gap-3 rounded-xl border-2 border-dashed border-primary-200 bg-white px-5 py-4 text-sm text-primary-700 transition-colors hover:border-primary-300 dark:border-primary-900/40 dark:bg-dark-800 dark:text-primary-300 dark:hover:border-primary-800"
@@ -3745,19 +3571,11 @@
                 editForm.require_oauth_only = !editForm.require_oauth_only
               "
               class="relative inline-flex h-6 w-12 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none"
-              :class="
-                editForm.require_oauth_only
-                  ? 'bg-primary-500'
-                  : 'bg-gray-300 dark:bg-dark-600'
-              "
+              :class=" editForm.require_oauth_only ? 'bg-primary-500' : 'bg-gray-300 dark:bg-dark-600'"
             >
               <span
                 class="pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out"
-                :class="
-                  editForm.require_oauth_only
-                    ? 'translate-x-6'
-                    : 'translate-x-1'
-                "
+                :class=" editForm.require_oauth_only ? 'translate-x-6' : 'translate-x-1'"
               />
             </button>
           </div>
@@ -3782,19 +3600,11 @@
                 editForm.require_privacy_set = !editForm.require_privacy_set
               "
               class="relative inline-flex h-6 w-12 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none"
-              :class="
-                editForm.require_privacy_set
-                  ? 'bg-primary-500'
-                  : 'bg-gray-300 dark:bg-dark-600'
-              "
+              :class=" editForm.require_privacy_set ? 'bg-primary-500' : 'bg-gray-300 dark:bg-dark-600'"
             >
               <span
                 class="pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out"
-                :class="
-                  editForm.require_privacy_set
-                    ? 'translate-x-6'
-                    : 'translate-x-1'
-                "
+                :class=" editForm.require_privacy_set ? 'translate-x-6' : 'translate-x-1'"
               />
             </button>
           </div>
@@ -3858,20 +3668,10 @@
               @click="
                 editForm.model_routing_enabled = !editForm.model_routing_enabled
               "
-              :class="[
-                'relative inline-flex h-6 w-11 items-center rounded-full transition-colors',
-                editForm.model_routing_enabled
-                  ? 'bg-primary-500'
-                  : 'bg-gray-300 dark:bg-dark-600',
-              ]"
+              :class="[ 'relative inline-flex h-6 w-11 items-center rounded-full transition-colors', editForm.model_routing_enabled ? 'bg-primary-500' : 'bg-gray-300 dark:bg-dark-600', ]"
             >
               <span
-                :class="[
-                  'inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform',
-                  editForm.model_routing_enabled
-                    ? 'translate-x-6'
-                    : 'translate-x-1',
-                ]"
+                :class="[ 'inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform', editForm.model_routing_enabled ? 'translate-x-6' : 'translate-x-1', ]"
               />
             </button>
             <span class="text-sm text-gray-500 dark:text-gray-400">
@@ -3970,11 +3770,7 @@
                           type="button"
                           @click="selectAccount(rule, account, true)"
                           class="w-full px-3 py-2 text-left text-sm hover:bg-gray-100 dark:hover:bg-dark-700"
-                          :class="{
-                            'opacity-50': rule.accounts.some(
-                              (a) => a.id === account.id,
-                            ),
-                          }"
+                          :class="{ 'opacity-50': rule.accounts.some( (a) => a.id === account.id, ), }"
                           :disabled="
                             rule.accounts.some((a) => a.id === account.id)
                           "
@@ -4110,24 +3906,7 @@
               </div>
               <div class="text-xs text-gray-500 dark:text-gray-400">
                 <span
-                  :class="[
-                    'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium',
-                    group.platform === 'anthropic'
-                      ? 'bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400'
-                      : group.platform === 'openai'
-                        ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400'
-                        : group.platform === 'antigravity'
-                          ? 'bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-400'
-                          : group.platform === 'grok'
-                            ? 'bg-zinc-200 text-zinc-800 dark:bg-zinc-700 dark:text-zinc-100'
-                            : group.platform === 'kimi'
-                              ? 'bg-pink-100 text-pink-700 dark:bg-pink-900/30 dark:text-pink-400'
-                              : group.platform === 'zhipu'
-                                ? 'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/30 dark:text-indigo-400'
-                                : group.platform === 'deepseek'
-                                  ? 'bg-teal-100 text-teal-700 dark:bg-teal-900/30 dark:text-teal-400'
-                                  : 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400',
-                  ]"
+                  :class="[ 'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium', group.platform === 'anthropic' ? 'bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400' : group.platform === 'openai' ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400' : group.platform === 'antigravity' ? 'bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-400' : group.platform === 'grok' ? 'bg-zinc-200 text-zinc-800 dark:bg-zinc-700 dark:text-zinc-100' : group.platform === 'kimi' ? 'bg-pink-100 text-pink-700 dark:bg-pink-900/30 dark:text-pink-400' : group.platform === 'zhipu' ? 'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/30 dark:text-indigo-400' : group.platform === 'deepseek' ? 'bg-teal-100 text-teal-700 dark:bg-teal-900/30 dark:text-teal-400' : 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400', ]"
                 >
                   {{ t("admin.groups.platforms." + group.platform) }}
                 </span>
@@ -4474,12 +4253,7 @@
               >
                 <div class="mb-2 flex items-center gap-2">
                   <span
-                    :class="[
-                      'badge',
-                      compositePreviewDecision.matched
-                        ? 'badge-success'
-                        : 'badge-danger',
-                    ]"
+                    :class="[ 'badge', compositePreviewDecision.matched ? 'badge-success' : 'badge-danger', ]"
                   >
                     {{
                       compositePreviewDecision.matched

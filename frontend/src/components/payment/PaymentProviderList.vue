@@ -25,9 +25,7 @@
             type="button"
             @click="emit('create')"
             :disabled="!canCreate"
-            :class="canCreate
-              ? 'btn btn-primary btn-sm'
-              : 'btn btn-secondary btn-sm cursor-not-allowed opacity-50'"
+            :class="canCreate ? 'btn btn-primary btn-sm' : 'btn btn-secondary btn-sm cursor-not-allowed opacity-50'"
           >
             {{ t('admin.settings.payment.createProvider') }}
           </button>

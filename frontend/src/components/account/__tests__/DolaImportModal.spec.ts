@@ -18,20 +18,12 @@ vi.mock('@/api/admin/dola', () => ({
   importDolaCookie: vi.fn()
 }))
 
-// 弹窗依赖的通用子组件在测试里只需要占位，避免拉起 Teleport / 定位逻辑。
+// BaseDialog 走 Teleport + 定位逻辑，测试里只需要占位。
 vi.mock('@/components/common/BaseDialog.vue', () => ({
   default: {
     name: 'BaseDialog',
     props: ['show', 'title', 'width'],
-    template: `<div v-if="show"><slot /><slot name="footer" /></div>`
-  }
-}))
-
-vi.mock('@/components/common/GroupSelector.vue', () => ({
-  default: {
-    name: 'GroupSelector',
-    props: ['modelValue', 'groups', 'platform'],
-    template: '<div data-testid="dola-import-groups" />'
+    template: '<div v-if="show"><slot /><slot name="footer" /></div>'
   }
 }))
 
@@ -46,59 +38,60 @@ function cookie(id: string): string {
   return `sessionid=${id}; sid_guard=g${id}; sessionid_ss=${id}_ss; uid_tt_ss=u; odin_tt=o`
 }
 
-/**
- * 选一个分组。
- *
- * form 是 script setup 的局部 reactive，setData 改不到，
- * 只能从 GroupSelector 的 update:modelValue 事件灌进去 ——
- * 这也更接近真实用户操作路径。
- */
-async function selectGroup(wrapper: ReturnType<typeof mount>): Promise<void> {
-  await wrapper.findComponent({ name: 'GroupSelector' }).vm.$emit('update:modelValue', [1])
-  await flushPromises()
+/** 构造一条成功明细。 */
+function okItem(index: number, name: string) {
+  return {
+    index,
+    name,
+    account_id: index + 1,
+    created: true,
+    success: true,
+    risk_state: 'clean' as const,
+    risk_note: '',
+    error: '',
+    preview: 'sessionid…'
+  }
 }
 
 async function mountModal() {
-  const wrapper = mount(DolaImportModal, {
-    props: { show: true, groups: [] },
-    global: { stubs: { Teleport: true } }
-  })
+  const wrapper = mount(DolaImportModal, { props: { show: true } })
   await flushPromises()
 
   return wrapper
 }
 
 describe('DolaImportModal', () => {
-  // importDolaCookie 是模块级 mock：每次用例前必须清空调用记录，
-  // 否则上一条用例的调用会让断言失真。
+  // importDolaCookie 是模块级 mock：每条用例前必须清空，否则断言失真。
   beforeEach(() => {
     importCookieMock.mockReset()
   })
 
-  it('renders the paste area and the submit button', async () => {
+  it('exposes exactly one input: the cookie textarea', async () => {
     const wrapper = await mountModal()
 
+    // 形态对齐 image2api：管理员只需要贴 cookie。
     expect(wrapper.find('[data-testid="dola-import-text"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="dola-import-submit"]').exists()).toBe(true)
+    // 名字、区域、代理、分组都不该再是输入框。
+    expect(wrapper.find('[data-testid="dola-import-name"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="dola-import-region"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="dola-import-proxy"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="dola-import-groups"]').exists()).toBe(false)
   })
 
-  it('previews one row per pasted cookie with an auto-numbered name', async () => {
+  it('previews one row per pasted cookie', async () => {
     const wrapper = await mountModal()
-    const ta = wrapper.find('[data-testid="dola-import-text"]')
 
-    await ta.setValue([cookie('a1'), cookie('a2'), cookie('a3')].join('\n'))
+    await wrapper
+      .find('[data-testid="dola-import-text"]')
+      .setValue([cookie('a1'), cookie('a2'), cookie('a3')].join('\n'))
 
-    const rows = wrapper.findAll('tbody tr')
-    expect(rows).toHaveLength(3)
-    expect(rows[0].text()).toContain('Dola-1')
-    expect(rows[1].text()).toContain('Dola-2')
-    expect(rows[2].text()).toContain('Dola-3')
+    expect(wrapper.findAll('tbody tr')).toHaveLength(3)
   })
 
-  it('marks a non-dola line as invalid instead of counting it as an account', async () => {
+  it('counts only valid cookies as accounts and flags the rest', async () => {
     const wrapper = await mountModal()
 
-    // 第二行带 sessionid 但缺 sid_guard：会被拆成独立一条并标红。
+    // 第二行带 sessionid 但缺 sid_guard：非法，会被跳过。
     await wrapper
       .find('[data-testid="dola-import-text"]')
       .setValue(`${cookie('a1')}\nsessionid=c1; uid_tt_ss=u`)
@@ -107,61 +100,28 @@ describe('DolaImportModal', () => {
     expect(wrapper.text()).toContain('admin.accounts.dola.invalidCount')
   })
 
-  it('uses the name prefix the admin typed', async () => {
-    const wrapper = await mountModal()
-
-    await wrapper.find('[data-testid="dola-import-name"]').setValue('日本号')
-    await wrapper.find('[data-testid="dola-import-text"]').setValue(cookie('a1'))
-
-    expect(wrapper.findAll('tbody tr')[0].text()).toContain('日本号-1')
-  })
-
-  it('sends every valid cookie in one request instead of one request per account', async () => {
+  it('sends only the cookies and nothing else', async () => {
     importCookieMock.mockResolvedValue({
       total: 2,
       succeeded: 2,
       failed: 0,
-      items: [
-        {
-          index: 0,
-          name: 'Dola-1',
-          account_id: 1,
-          created: true,
-          success: true,
-          risk_state: 'clean',
-          risk_note: '',
-          error: '',
-          preview: 'sessionid…'
-        },
-        {
-          index: 1,
-          name: 'Dola-2',
-          account_id: 2,
-          created: true,
-          success: true,
-          risk_state: 'clean',
-          risk_note: '',
-          error: '',
-          preview: 'sessionid…'
-        }
-      ],
+      items: [okItem(0, 'Dola-1'), okItem(1, 'Dola-2')],
       device_generated: true,
       probe_started: true
     })
 
     const wrapper = await mountModal()
-    await wrapper.find('[data-testid="dola-import-text"]').setValue(
-      [cookie('a1'), cookie('a2')].join('\n')
-    )
-    await selectGroup(wrapper)
+    await wrapper
+      .find('[data-testid="dola-import-text"]')
+      .setValue([cookie('a1'), cookie('a2')].join('\n'))
     await wrapper.find('form').trigger('submit')
     await flushPromises()
 
     expect(importCookieMock).toHaveBeenCalledTimes(1)
-    const payload = importCookieMock.mock.calls[0][0]
-    expect(payload.cookies).toHaveLength(2)
-    expect(payload.name_prefix).toBe('Dola')
-    expect(payload.group_ids).toEqual([1])
+    // 关键契约：请求体里只有 cookies，没有 name / region / proxy / group。
+    expect(importCookieMock.mock.calls[0][0]).toEqual({
+      cookies: [cookie('a1'), cookie('a2')]
+    })
   })
 
   it('never sends a cookie that failed the dola check', async () => {
@@ -169,34 +129,21 @@ describe('DolaImportModal', () => {
       total: 1,
       succeeded: 1,
       failed: 0,
-      items: [
-        {
-          index: 0,
-          name: 'Dola-1',
-          account_id: 1,
-          created: true,
-          success: true,
-          risk_state: 'clean',
-          risk_note: '',
-          error: '',
-          preview: 'sessionid…'
-        }
-      ],
+      items: [okItem(0, 'Dola-1')],
       device_generated: true,
       probe_started: true
     })
 
     const wrapper = await mountModal()
-    await wrapper.find('[data-testid="dola-import-text"]').setValue(
-      `${cookie('a1')}\nsessionid=c1; uid_tt_ss=u`
-    )
-    await selectGroup(wrapper)
+    await wrapper
+      .find('[data-testid="dola-import-text"]')
+      .setValue(`${cookie('a1')}\nsessionid=c1; uid_tt_ss=u`)
     await wrapper.find('form').trigger('submit')
     await flushPromises()
 
     const payload = importCookieMock.mock.calls[0][0]
     expect(payload.cookies).toHaveLength(1)
-    expect(payload.cookies[0]).toContain('sessionid=a1')
+    expect(payload.cookies?.[0]).toContain('sessionid=a1')
   })
 
   it('renders the per-item result list after importing', async () => {
@@ -205,17 +152,7 @@ describe('DolaImportModal', () => {
       succeeded: 1,
       failed: 1,
       items: [
-        {
-          index: 0,
-          name: 'Dola-1',
-          account_id: 1,
-          created: true,
-          success: true,
-          risk_state: 'clean',
-          risk_note: '',
-          error: '',
-          preview: 'sessionid…'
-        },
+        okItem(0, 'Dola-1'),
         {
           index: 1,
           name: '',
@@ -225,7 +162,7 @@ describe('DolaImportModal', () => {
           risk_state: '',
           risk_note: '',
           error: 'not a dola cookie',
-          preview: 'garbage…'
+          preview: 'sessionid…'
         }
       ],
       device_generated: true,
@@ -233,10 +170,9 @@ describe('DolaImportModal', () => {
     })
 
     const wrapper = await mountModal()
-    await wrapper.find('[data-testid="dola-import-text"]').setValue(
-      [cookie('a1'), 'sessionid=c1; uid_tt_ss=u'].join('\n')
-    )
-    await selectGroup(wrapper)
+    await wrapper
+      .find('[data-testid="dola-import-text"]')
+      .setValue(`${cookie('a1')}\nsessionid=c1; uid_tt_ss=u`)
     await wrapper.find('form').trigger('submit')
     await flushPromises()
 
@@ -246,22 +182,26 @@ describe('DolaImportModal', () => {
     expect(result.text()).toContain('not a dola cookie')
   })
 
-  it('does not call the API when no group is selected', async () => {
+  it('tells the admin which values the server fills in automatically', async () => {
     const wrapper = await mountModal()
     await wrapper.find('[data-testid="dola-import-text"]').setValue(cookie('a1'))
 
-    await wrapper.find('form').trigger('submit')
-    await flushPromises()
-
-    expect(importCookieMock).not.toHaveBeenCalled()
+    const auto = wrapper.find('[data-testid="dola-import-auto"]')
+    expect(auto.exists()).toBe(true)
+    expect(auto.text()).toContain('admin.accounts.dola.autoNameLabel')
+    expect(auto.text()).toContain('admin.accounts.dola.autoGroupLabel')
+    expect(auto.text()).toContain('Dola-1')
   })
 
-  it('explains why importing is blocked instead of failing silently', async () => {
+  it('keeps the submit button disabled until a valid cookie is pasted', async () => {
     const wrapper = await mountModal()
+    const submit = () => wrapper.find('[data-testid="dola-import-submit"]')
 
-    // 没粘 cookie、也没选分组：两个阻塞原因都要看得见。
-    expect(wrapper.text()).toContain('admin.accounts.dola.groupRequired')
-    expect(wrapper.find('[data-testid="dola-import-submit"]').attributes('disabled')).toBeDefined()
+    expect(submit().attributes('disabled')).toBeDefined()
+
+    await wrapper.find('[data-testid="dola-import-text"]').setValue(cookie('a1'))
+
+    expect(submit().attributes('disabled')).toBeUndefined()
   })
 
   it('resets the input when the dialog is reopened', async () => {
@@ -272,6 +212,8 @@ describe('DolaImportModal', () => {
     await wrapper.setProps({ show: true })
     await flushPromises()
 
-    expect((wrapper.find('[data-testid="dola-import-text"]').element as HTMLTextAreaElement).value).toBe('')
+    expect(
+      (wrapper.find('[data-testid="dola-import-text"]').element as HTMLTextAreaElement).value
+    ).toBe('')
   })
 })

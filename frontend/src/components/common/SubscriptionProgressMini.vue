@@ -79,12 +79,7 @@
                   <div class="h-1.5 min-w-0 flex-1 rounded-full bg-gray-200 dark:bg-dark-600">
                     <div
                       class="h-1.5 rounded-full transition-all"
-                      :class="
-                        getProgressBarClass(
-                          subscription.daily_usage_usd,
-                          subscription.group?.daily_limit_usd
-                        )
-                      "
+                      :class=" getProgressBarClass( subscription.daily_usage_usd, subscription.group?.daily_limit_usd )"
                       :style="{
                         width: getProgressWidth(
                           subscription.daily_usage_usd,
@@ -107,12 +102,7 @@
                   <div class="h-1.5 min-w-0 flex-1 rounded-full bg-gray-200 dark:bg-dark-600">
                     <div
                       class="h-1.5 rounded-full transition-all"
-                      :class="
-                        getProgressBarClass(
-                          subscription.weekly_usage_usd,
-                          subscription.group?.weekly_limit_usd
-                        )
-                      "
+                      :class=" getProgressBarClass( subscription.weekly_usage_usd, subscription.group?.weekly_limit_usd )"
                       :style="{
                         width: getProgressWidth(
                           subscription.weekly_usage_usd,
@@ -135,12 +125,7 @@
                   <div class="h-1.5 min-w-0 flex-1 rounded-full bg-gray-200 dark:bg-dark-600">
                     <div
                       class="h-1.5 rounded-full transition-all"
-                      :class="
-                        getProgressBarClass(
-                          subscription.monthly_usage_usd,
-                          subscription.group?.monthly_limit_usd
-                        )
-                      "
+                      :class=" getProgressBarClass( subscription.monthly_usage_usd, subscription.group?.monthly_limit_usd )"
                       :style="{
                         width: getProgressWidth(
                           subscription.monthly_usage_usd,

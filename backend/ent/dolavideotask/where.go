@@ -189,6 +189,16 @@ func BilledAt(v time.Time) predicate.DolaVideoTask {
 	return predicate.DolaVideoTask(sql.FieldEQ(FieldBilledAt, v))
 }
 
+// Reversed applies equality check predicate on the "reversed" field. It's identical to ReversedEQ.
+func Reversed(v bool) predicate.DolaVideoTask {
+	return predicate.DolaVideoTask(sql.FieldEQ(FieldReversed, v))
+}
+
+// ReversedAt applies equality check predicate on the "reversed_at" field. It's identical to ReversedAtEQ.
+func ReversedAt(v time.Time) predicate.DolaVideoTask {
+	return predicate.DolaVideoTask(sql.FieldEQ(FieldReversedAt, v))
+}
+
 // UserDeletedAt applies equality check predicate on the "user_deleted_at" field. It's identical to UserDeletedAtEQ.
 func UserDeletedAt(v time.Time) predicate.DolaVideoTask {
 	return predicate.DolaVideoTask(sql.FieldEQ(FieldUserDeletedAt, v))
@@ -1662,6 +1672,66 @@ func BilledAtIsNil() predicate.DolaVideoTask {
 // BilledAtNotNil applies the NotNil predicate on the "billed_at" field.
 func BilledAtNotNil() predicate.DolaVideoTask {
 	return predicate.DolaVideoTask(sql.FieldNotNull(FieldBilledAt))
+}
+
+// ReversedEQ applies the EQ predicate on the "reversed" field.
+func ReversedEQ(v bool) predicate.DolaVideoTask {
+	return predicate.DolaVideoTask(sql.FieldEQ(FieldReversed, v))
+}
+
+// ReversedNEQ applies the NEQ predicate on the "reversed" field.
+func ReversedNEQ(v bool) predicate.DolaVideoTask {
+	return predicate.DolaVideoTask(sql.FieldNEQ(FieldReversed, v))
+}
+
+// ReversedAtEQ applies the EQ predicate on the "reversed_at" field.
+func ReversedAtEQ(v time.Time) predicate.DolaVideoTask {
+	return predicate.DolaVideoTask(sql.FieldEQ(FieldReversedAt, v))
+}
+
+// ReversedAtNEQ applies the NEQ predicate on the "reversed_at" field.
+func ReversedAtNEQ(v time.Time) predicate.DolaVideoTask {
+	return predicate.DolaVideoTask(sql.FieldNEQ(FieldReversedAt, v))
+}
+
+// ReversedAtIn applies the In predicate on the "reversed_at" field.
+func ReversedAtIn(vs ...time.Time) predicate.DolaVideoTask {
+	return predicate.DolaVideoTask(sql.FieldIn(FieldReversedAt, vs...))
+}
+
+// ReversedAtNotIn applies the NotIn predicate on the "reversed_at" field.
+func ReversedAtNotIn(vs ...time.Time) predicate.DolaVideoTask {
+	return predicate.DolaVideoTask(sql.FieldNotIn(FieldReversedAt, vs...))
+}
+
+// ReversedAtGT applies the GT predicate on the "reversed_at" field.
+func ReversedAtGT(v time.Time) predicate.DolaVideoTask {
+	return predicate.DolaVideoTask(sql.FieldGT(FieldReversedAt, v))
+}
+
+// ReversedAtGTE applies the GTE predicate on the "reversed_at" field.
+func ReversedAtGTE(v time.Time) predicate.DolaVideoTask {
+	return predicate.DolaVideoTask(sql.FieldGTE(FieldReversedAt, v))
+}
+
+// ReversedAtLT applies the LT predicate on the "reversed_at" field.
+func ReversedAtLT(v time.Time) predicate.DolaVideoTask {
+	return predicate.DolaVideoTask(sql.FieldLT(FieldReversedAt, v))
+}
+
+// ReversedAtLTE applies the LTE predicate on the "reversed_at" field.
+func ReversedAtLTE(v time.Time) predicate.DolaVideoTask {
+	return predicate.DolaVideoTask(sql.FieldLTE(FieldReversedAt, v))
+}
+
+// ReversedAtIsNil applies the IsNil predicate on the "reversed_at" field.
+func ReversedAtIsNil() predicate.DolaVideoTask {
+	return predicate.DolaVideoTask(sql.FieldIsNull(FieldReversedAt))
+}
+
+// ReversedAtNotNil applies the NotNil predicate on the "reversed_at" field.
+func ReversedAtNotNil() predicate.DolaVideoTask {
+	return predicate.DolaVideoTask(sql.FieldNotNull(FieldReversedAt))
 }
 
 // UserDeletedAtEQ applies the EQ predicate on the "user_deleted_at" field.

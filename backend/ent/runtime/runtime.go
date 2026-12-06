@@ -1018,12 +1018,16 @@ func init() {
 	dolavideotaskDescBilled := dolavideotaskFields[25].Descriptor()
 	// dolavideotask.DefaultBilled holds the default value on creation for the billed field.
 	dolavideotask.DefaultBilled = dolavideotaskDescBilled.Default.(bool)
+	// dolavideotaskDescReversed is the schema descriptor for reversed field.
+	dolavideotaskDescReversed := dolavideotaskFields[27].Descriptor()
+	// dolavideotask.DefaultReversed holds the default value on creation for the reversed field.
+	dolavideotask.DefaultReversed = dolavideotaskDescReversed.Default.(bool)
 	// dolavideotaskDescCreatedAt is the schema descriptor for created_at field.
-	dolavideotaskDescCreatedAt := dolavideotaskFields[28].Descriptor()
+	dolavideotaskDescCreatedAt := dolavideotaskFields[30].Descriptor()
 	// dolavideotask.DefaultCreatedAt holds the default value on creation for the created_at field.
 	dolavideotask.DefaultCreatedAt = dolavideotaskDescCreatedAt.Default.(func() time.Time)
 	// dolavideotaskDescUpdatedAt is the schema descriptor for updated_at field.
-	dolavideotaskDescUpdatedAt := dolavideotaskFields[29].Descriptor()
+	dolavideotaskDescUpdatedAt := dolavideotaskFields[31].Descriptor()
 	// dolavideotask.DefaultUpdatedAt holds the default value on creation for the updated_at field.
 	dolavideotask.DefaultUpdatedAt = dolavideotaskDescUpdatedAt.Default.(func() time.Time)
 	// dolavideotask.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.

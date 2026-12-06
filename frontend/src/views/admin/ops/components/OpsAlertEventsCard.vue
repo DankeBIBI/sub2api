@@ -343,7 +343,7 @@ function statusBadgeClass(status: string | undefined): string {
   if (s === 'firing') return 'bg-red-50 text-red-700 ring-red-600/20 dark:bg-red-900/30 dark:text-red-300 dark:ring-red-500/30'
   if (s === 'resolved') return 'bg-green-50 text-green-700 ring-green-600/20 dark:bg-green-900/30 dark:text-green-300 dark:ring-green-500/30'
   if (s === 'manual_resolved') return 'bg-slate-50 text-slate-700 ring-slate-600/20 dark:bg-slate-900/30 dark:text-slate-300 dark:ring-slate-500/30'
-  return 'bg-gray-50 text-gray-700 ring-gray-600/20 dark:bg-gray-900/30 dark:text-gray-300 dark:ring-gray-500/30'
+  return 'bg-gray-50 text-gray-700 ring-gray-600/20 dark:bg-accent-700 dark:text-gray-300 dark:ring-gray-500/30'
 }
 
 function formatStatusLabel(status: string | undefined): string {

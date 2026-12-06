@@ -14,12 +14,7 @@
       </span>
       <span
         v-else
-        :class="[
-          'font-medium',
-          isUrgent
-            ? 'text-red-600 dark:text-red-400 animate-pulse'
-            : 'text-amber-600 dark:text-amber-400'
-        ]"
+        :class="[ 'font-medium', isUrgent ? 'text-red-600 dark:text-red-400 animate-pulse' : 'text-amber-600 dark:text-amber-400' ]"
       >
         {{ t('admin.accounts.gemini.rateLimit.limited', { time: resetCountdown }) }}
       </span>

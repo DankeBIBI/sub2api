@@ -39,6 +39,14 @@ func RegisterUserRoutes(
 			user.POST("/auth-identities/bind/start", h.User.StartIdentityBinding)
 			user.GET("/api-keys/:id/usage/daily", panelRateLimiter.Heavy(), h.Usage.GetMyAPIKeyDailyUsage)
 			user.GET("/platform-quotas", h.User.GetMyPlatformQuotas)
+			// dola 当日出片次数额度。必须走这里而不是复用网关的
+			// GET /v1/videos/dola/capacity：后者是 API Key 认证，
+			// 面板/小程序只有会话 JWT，让他们去用 Key 查等于逼客户端
+			// 在本地保存一把可用 Key。
+			//
+			// Heavy() 是必需的：该端点会**逐账号串行**查当日用量
+			// （每个账号 2s 超时），账号一多就是长阻塞。
+			user.GET("/dola/capacity", panelRateLimiter.Heavy(), h.UserDola.GetMyDolaCapacity)
 
 			// 通知邮箱管理
 			notifyEmail := user.Group("/notify-email")

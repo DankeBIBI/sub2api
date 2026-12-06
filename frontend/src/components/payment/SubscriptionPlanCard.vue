@@ -1,11 +1,6 @@
 <template>
   <div
-    :class="[
-      'group relative flex flex-col overflow-hidden rounded-2xl border transition-all',
-      'hover:shadow-xl hover:-translate-y-0.5',
-      borderClass,
-      'bg-white dark:bg-dark-800',
-    ]"
+    :class="[ 'group relative flex flex-col overflow-hidden rounded-2xl border transition-all', 'hover:shadow-xl hover:-translate-y-0.5', borderClass, 'bg-white dark:bg-dark-800', ]"
   >
     <!-- Colored top accent bar -->
     <div :class="['h-1.5', accentClass]" />
@@ -73,7 +68,7 @@
           <span class="text-gray-400 dark:text-dark-500">{{ t('payment.planCard.models') }}</span>
           <div class="flex flex-wrap justify-end gap-1">
             <span v-for="scope in modelScopeLabels" :key="scope"
-              class="rounded bg-gray-200/80 px-1.5 py-0.5 text-[10px] font-medium text-gray-600 dark:bg-dark-600 dark:text-gray-300">
+              class="rounded bg-accent-300 px-1.5 py-0.5 text-[10px] font-medium text-gray-600 dark:bg-dark-600 dark:text-gray-300">
               {{ scope }}
             </span>
           </div>

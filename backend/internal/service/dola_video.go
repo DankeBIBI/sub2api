@@ -10,6 +10,8 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/Wei-Shaw/sub2api/internal/provider/dola"
@@ -37,6 +39,14 @@ var (
 	// ErrDolaDurationUnsupported 表示时长不在该模型声明的档位内。
 	// 必须报错而不是静默改：用户选了 7 秒拿到 5 秒成片却无提示。
 	ErrDolaDurationUnsupported = errors.New("dola: 不支持的时长")
+	// ErrDolaInFlightLimit 表示该用户同时在生成、且尚未计费的任务已达上限。
+	//
+	// 这个错误的含义是「钱可能不够，请等手上的任务出片结算完再提交」，
+	// 与 ErrDolaDailyLimit（今天额度用完了，明天再来）是两回事，
+	// 客户端应区别对待：前者等几分钟，后者等一天。
+	ErrDolaInFlightLimit = errors.New("dola: 同时进行中的视频任务已达上限")
+	// ErrDolaNotReversible 表示该任务不具备冲正条件。
+	ErrDolaNotReversible = errors.New("dola: 该任务不支持冲正")
 )
 
 // dolaSubmitTimeout 是单次提交的上限。
@@ -69,6 +79,52 @@ type DolaVideoStore interface {
 	// 与 DolaDailyUsageCounts 共用同一实现：仓储侧只写 dola_ 前缀的键，
 	// 不影响 extra 里其它平台写入的字段。
 	UpdateDolaCheckResult(ctx context.Context, accountID int64, extra map[string]any) error
+
+	// ListTasks 供后台管理端分页查询 dola 视频任务。
+	//
+	// 为什么单独开一个端口而不是复用 ListUnbilledCompletedTasks：
+	// 后者是常驻清扫器的内部通道，语义固定为「已完成且未计费」，没有分页、
+	// 没有任意过滤条件。硬把它泛化会让清扫器多出一堆它永远不传的字段，
+	// 反而更容易写错调用点。
+	ListTasks(ctx context.Context, filter DolaTaskListFilter) ([]DolaVideoTaskRecord, int64, error)
+}
+
+// DolaTaskListFilter 是后台任务列表的过滤条件。
+//
+// 所有字段都是可选的，零值表示「不过滤」。
+// StartTime/EndTime 构成左闭右开区间 [StartTime, EndTime)。
+type DolaTaskListFilter struct {
+	// Status 精确匹配任务状态（queued / in_progress / completed / failed）。
+	Status string
+	// UserID / AccountID / APIKeyID / GroupID 是归属维度过滤，0 表示不过滤。
+	UserID    int64
+	AccountID int64
+	APIKeyID  int64
+	GroupID   int64
+	// Model 精确匹配对外模型名。
+	Model string
+	// Query 在 task_id / prompt / conversation_id / vid 上做模糊匹配。
+	//
+	// 刻意包含 prompt：管理员排查「是不是这条提示词触发的」时，
+	// 没有它就只能先把库里所有 task 拉出来本地搜。
+	Query string
+	// TaskIDs 是精确 task_id 集合（IN 查询）。非空时与其它条件是 AND 关系。
+	//
+	// 与 Query 并存但语义不同：Query 是 LIKE 模糊，TaskIDs 是等值。
+	// 两者不能互相替代 —— 用 Query 查 id 会把 "dola_abc" 前缀相同的所有任务
+	// 都捞出来，用 TaskIDs 查 prompt 则完全查不到。
+	TaskIDs []string
+	// Billed 非 nil 时按计费状态过滤；true=已计费，false=未计费。
+	// 用三态而不是两个 bool，才能表达「不按计费状态过滤」。
+	Billed *bool
+	// Reversed 非 nil 时按冲正状态过滤。
+	Reversed *bool
+	// StartTime / EndTime 是时间区间下界/上界，nil 表示不限。
+	StartTime *time.Time
+	EndTime   *time.Time
+	// Page / PageSize 是分页参数；Page <= 0 视为 1，PageSize <= 0 走默认值。
+	Page     int
+	PageSize int
 }
 
 // DolaVideoAccountPool 是 dola 账号候选池端口。
@@ -104,11 +160,18 @@ type DolaVideoTaskInput struct {
 
 // DolaVideoTaskRecord 是从存储读回的任务快照。
 type DolaVideoTaskRecord struct {
-	TaskID           string
-	UserID           int64
-	AccountID        int64
-	Model            string
-	UpstreamModel    string
+	TaskID        string
+	UserID        int64
+	AccountID     int64
+	Model         string
+	UpstreamModel string
+	// Prompt 是提交时的提示词原文。
+	//
+	// 用户侧读取（GetTask）刻意不用它：提示词可能很长，而用户只需要
+	// 知道「我提交了哪条」。后台管理端才需要，靠 AdminTasks 列表带出。
+	Prompt string
+	// Ratio 是归一后的画幅比例（如 16:9），提交时就已确定。
+	Ratio            string
 	Status           string
 	ConversationID   string
 	VideoURL         string
@@ -127,12 +190,63 @@ type DolaVideoTaskRecord struct {
 	// BillingResolution 是计费分辨率档位，出片后以上游实际尺寸为准。
 	BillingResolution string
 	Billed            bool
+	// Reversed 标记本任务的计费是否已被冲正（退款）。
+	// 与 Billed 正交：Billed=true&Reversed=false 是正常已结算，
+	// Billed=true&Reversed=true 是已退款。
+	Reversed bool
+	// APIKeyID / GroupID 是提交时的计费归属，后台补扣需要据此还原
+	// 定价上下文（分组决定视频价格表与倍率）。
+	APIKeyID *int64
+	GroupID  *int64
 	// LastPolledAt 是上次向上游发起轮询的时刻（nil = 从未轮询过）。
 	LastPolledAt *time.Time
 	// PollFailures 是连续轮询失败次数。
 	PollFailures int
 	CreatedAt    time.Time
 	CompletedAt  *time.Time
+}
+
+// DolaBilledUsage 是原计费用量行中冲正所需的最小字段集。
+//
+// 刻意不返回完整的 UsageLog：冲正只需要「实际扣了多少」和归属信息，
+// 而 usage_logs 有 60+ 列，把它整行搬进 service 层只会让调用方有机会
+// 误改历史行 —— 而这张表按设计是只追加的。
+type DolaBilledUsage struct {
+	RequestID   string
+	UserID      int64
+	APIKeyID    int64
+	AccountID   int64
+	Model       string
+	TotalCost   float64
+	ActualCost  float64
+	BillingType int8
+	BillingMode string
+	VideoCount  int
+}
+
+// DolaReversalInput 是一次冲正所需的全部输入。
+type DolaReversalInput struct {
+	UserID    int64
+	APIKeyID  int64
+	AccountID int64
+	// OriginalRequestID 是原用量行的 request_id，补偿行由它派生。
+	OriginalRequestID string
+	Model             string
+	// Amount 是实际退回的金额（来自原行 actual_cost）。
+	Amount      float64
+	BillingType int8
+	BillingMode string
+	VideoCount  int
+}
+
+// DolaReversalResult 是一次冲正的结果。
+type DolaReversalResult struct {
+	// RefundedAmount 是本次退回的金额。
+	RefundedAmount float64
+	// NewBalance 是退款后的余额；Amount=0 时不更新。
+	NewBalance float64
+	// CompensationLogID 是写入的负成本补偿用量行 id。
+	CompensationLogID int64
 }
 
 // DolaVideoService 承载 dola 视频的提交与轮询。
@@ -157,6 +271,14 @@ type DolaVideoService struct {
 	// 「前端按 [8,16] 渲染并提交 → 后端拿内置 [5,10,15,30] 判定 → 400 自己声明的档位」。
 	// 未注入时（单测构造）回落内置值。
 	resolveTierDurations func(ctx context.Context, model string) []int
+	// sweeper 是计费补扣清扫器，补「客户端提交后不轮询就永远不扣费」的洞。
+	// 由 StartBillingSweeper 惰性创建，避免在构造函数里起 goroutine
+	//——构造函数在应用启动早期跑，那时数据库可能还没就绪。
+	//
+	// 用 atomic.Pointer 而不是普通字段：它由 sync.Once 写、由 Stop 读，
+	// 两者可能并发（首个 Submit 与优雅关闭撞在一起），裸字段是数据竞争。
+	sweeper     atomic.Pointer[dolaBillingSweeper]
+	sweeperOnce sync.Once
 }
 
 // newDolaClient 默认无桥、无代理的 client（代理在 clientForAccount 里按账号覆盖）。
@@ -211,6 +333,9 @@ type SubmitInput struct {
 // 落库 queued → 提交上游拿 conversation_id → 记 in_progress → 占用额度。
 // 任一候选账号提交失败会顺延到下一个；全部失败才把任务标 failed。
 func (s *DolaVideoService) Submit(ctx context.Context, in SubmitInput) (DolaVideoTaskRecord, error) {
+	// 惰性启动计费补扣清扫器：没有它，「客户端提交后不轮询」的任务永远不会被扣费。
+	s.ensureBillingSweeper()
+
 	upstreamModel, ok := resolveDolaUpstreamModel(in.Model)
 	if !ok {
 		return DolaVideoTaskRecord{}, fmt.Errorf("%w: %q", ErrDolaModelNotSupported, in.Model)
@@ -228,6 +353,14 @@ func (s *DolaVideoService) Submit(ctx context.Context, in SubmitInput) (DolaVide
 	}
 
 	duration := normalizeDolaDuration(in.DurationSeconds, in.Model)
+
+	// -- 透支风险闸门 --
+	//
+	// 详见 checkDolaInFlightLimit 的注释：这里挡的是「同时在飞的任务数」，
+	// 用来把余额被并发请求花光导致的透支敞口压到有界。
+	if err := s.checkDolaInFlightLimit(ctx, in.UserID); err != nil {
+		return DolaVideoTaskRecord{}, err
+	}
 
 	// -- 账号筛选 --
 	candidates, err := s.pool.ListDolaAccountsForGroup(ctx, in.GroupID)
@@ -247,8 +380,12 @@ func (s *DolaVideoService) Submit(ctx context.Context, in SubmitInput) (DolaVide
 		// 而不是下次提交被拒时才知道。
 		RefreshQuotaMarkers(ctx, s.store, s.store, ready, time.Now())
 
-		return DolaVideoTaskRecord{}, fmt.Errorf("%w: 模型 %s 今日 %d 次额度已全部用完，次日 UTC 00:00 重置",
-			ErrDolaDailyLimit, upstreamModel, dolaDailyLimitFor(upstreamModel))
+		// 共享池口径的错误文案：说「点数」而不是「次数」。
+		// 报「今日 2 次额度已用完」会误导 —— 池子里可能还剩 1 点，
+		// 只是不够这个模型（要 2 点）再出一条。
+		return DolaVideoTaskRecord{}, fmt.Errorf(
+			"%w: 模型 %s 今日额度不足（共享池共 %d 点，本次需 %d 点/次），次日 UTC 00:00 重置",
+			ErrDolaDailyLimit, upstreamModel, DolaDailyPoints, dolaDailyPointCostFor(upstreamModel))
 	}
 
 	// 提交前刷新一次额度标记：成功路径也要让列表显示「今天已用 N 次」。
@@ -703,6 +840,152 @@ func (s *DolaVideoService) GetAccountByID(ctx context.Context, accountID int64) 
 	}
 
 	return &acc, nil
+}
+
+// DolaAdminTaskPage 是一页后台任务列表。
+type DolaAdminTaskPage struct {
+	// Items 是当前页的任务记录。
+	Items []DolaVideoTaskRecord
+	// Total 是满足过滤条件的总条数（不是当前页条数）。
+	Total int64
+	// Page / PageSize 回显实际生效的分页参数。
+	//
+	// 之所以回显而不是让前端自己记：仓储层会对非法分页参数做归一
+	// （Page<=0 → 1，PageSize<=0 → 20），前端如果拿自己请求的值当回显，
+	// 翻页器算出来的总页数就会和服务端实际返回的对不上。
+	Page     int
+	PageSize int
+}
+
+// dolaDefaultAdminPageSize 是后台任务列表的默认每页条数。
+const dolaDefaultAdminPageSize = 20
+
+// dolaMaxAdminPageSize 是后台任务列表的每页条数上限。
+//
+// 设上限的理由与 ops 错误日志一致：管理端表格不分页渲染超大结果集会让浏览器卡死，
+// 而管理员真要导出大批量数据时应该走专用导出链路，不该靠拉大 page_size。
+const dolaMaxAdminPageSize = 100
+
+// dolaMaxAdminPage 是后台任务列表允许的最大页码。
+//
+// 为什么需要它：Postgres 的 OFFSET 没有上限，?page=999999999 会生成
+// `OFFSET 2e10`，数据库仍要扫描并丢弃前 N 行 —— 一次请求就能把连接池打满。
+// 管理员正常翻页最多也就几百页，超出后返回最后一页即可，
+// 不报错是因为「翻过头」是正常操作，不该打断。
+const dolaMaxAdminPage = 10000
+
+// ListAdminTasks 按过滤条件分页查询 dola 视频任务（后台管理端用）。
+//
+// 与 GetTask 的用户侧读取严格区分：这里**不做归属校验**，因为调用方是
+// 管理员而不是任务发起人。要是在这里也校验 user_id，后台就永远查不到
+// 别人的任务，「排查用户为什么生成失败」这个最核心的用途直接失效。
+func (s *DolaVideoService) ListAdminTasks(
+	ctx context.Context,
+	filter DolaTaskListFilter,
+) (*DolaAdminTaskPage, error) {
+	if s == nil || s.store == nil {
+		return nil, fmt.Errorf("%w: dola 视频服务不可用", ErrDolaAccountNotReady)
+	}
+
+	page := filter.Page
+	if page <= 0 {
+		page = 1
+	}
+	if page > dolaMaxAdminPage {
+		page = dolaMaxAdminPage
+	}
+
+	pageSize := filter.PageSize
+	if pageSize <= 0 {
+		pageSize = dolaDefaultAdminPageSize
+	}
+	if pageSize > dolaMaxAdminPageSize {
+		pageSize = dolaMaxAdminPageSize
+	}
+
+	normalized := filter
+	normalized.Page = page
+	normalized.PageSize = pageSize
+
+	records, total, err := s.store.ListTasks(ctx, normalized)
+	if err != nil {
+		return nil, err
+	}
+
+	return &DolaAdminTaskPage{
+		Items:    records,
+		Total:    total,
+		Page:     page,
+		PageSize: pageSize,
+	}, nil
+}
+
+// ListAdminTasksByIDs 按 task_id 集合批量取任务。
+//
+// 给后台「错误日志 → 关联任务」的下钻用：ops_error_logs 里只存了
+// request_id / client_request_id，没存 dola 的 task_id，两张表没有外键，
+// 只能靠「时间 + 用户 + Key」这类弱关联去猜，或者让管理员手工粘 task_id 查。
+// 单独提供批量接口是为了让「一次错误对应多条重试任务」能一次取全，
+// 避免前端为每个候选 id 发一次请求。
+func (s *DolaVideoService) ListAdminTasksByIDs(
+	ctx context.Context,
+	taskIDs []string,
+) ([]DolaVideoTaskRecord, error) {
+	if s == nil || s.store == nil {
+		return nil, fmt.Errorf("%w: dola 视频服务不可用", ErrDolaAccountNotReady)
+	}
+
+	// 清洗入参：空串、超长、重复的一律先剔掉。
+	// 直接把前端传来的 slice 丢给 IN 查询会生成 `IN ('', '', ...)`，
+	// 既浪费索引扫描，又让「查不到」的原因变得不可解释。
+	seen := make(map[string]struct{}, len(taskIDs))
+	cleaned := make([]string, 0, len(taskIDs))
+	for _, raw := range taskIDs {
+		taskID := strings.TrimSpace(raw)
+		if taskID == "" || len(taskID) > 64 {
+			continue
+		}
+		if _, dup := seen[taskID]; dup {
+			continue
+		}
+		seen[taskID] = struct{}{}
+		cleaned = append(cleaned, taskID)
+	}
+
+	if len(cleaned) == 0 {
+		return nil, nil
+	}
+
+	// 防呆上限：单次最多查 100 个 id，避免 IN 列表过长拖慢数据库。
+	if len(cleaned) > 100 {
+		cleaned = cleaned[:100]
+	}
+
+	records, _, err := s.store.ListTasks(ctx, DolaTaskListFilter{
+		TaskIDs:  cleaned,
+		Page:     1,
+		PageSize: len(cleaned),
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	// 按请求顺序返回：前端把多个 id 一次传进来时，
+	// 期望看到的是自己给的顺序（便于和列表行号对账），
+	// 而 SQL 的 IN 查询不保证顺序。
+	byID := make(map[string]DolaVideoTaskRecord, len(records))
+	for _, record := range records {
+		byID[record.TaskID] = record
+	}
+
+	items := make([]DolaVideoTaskRecord, 0, len(cleaned))
+	for _, taskID := range cleaned {
+		if record, ok := byID[taskID]; ok {
+			items = append(items, record)
+		}
+	}
+
+	return items, nil
 }
 
 // findDolaAccountByID 找回提交时的那个账号。

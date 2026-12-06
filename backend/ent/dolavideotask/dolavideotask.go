@@ -67,6 +67,10 @@ const (
 	FieldBilled = "billed"
 	// FieldBilledAt holds the string denoting the billed_at field in the database.
 	FieldBilledAt = "billed_at"
+	// FieldReversed holds the string denoting the reversed field in the database.
+	FieldReversed = "reversed"
+	// FieldReversedAt holds the string denoting the reversed_at field in the database.
+	FieldReversedAt = "reversed_at"
 	// FieldUserDeletedAt holds the string denoting the user_deleted_at field in the database.
 	FieldUserDeletedAt = "user_deleted_at"
 	// FieldCreatedAt holds the string denoting the created_at field in the database.
@@ -109,6 +113,8 @@ var Columns = []string{
 	FieldPollFailures,
 	FieldBilled,
 	FieldBilledAt,
+	FieldReversed,
+	FieldReversedAt,
 	FieldUserDeletedAt,
 	FieldCreatedAt,
 	FieldUpdatedAt,
@@ -176,6 +182,8 @@ var (
 	DefaultPollFailures int
 	// DefaultBilled holds the default value on creation for the "billed" field.
 	DefaultBilled bool
+	// DefaultReversed holds the default value on creation for the "reversed" field.
+	DefaultReversed bool
 	// DefaultCreatedAt holds the default value on creation for the "created_at" field.
 	DefaultCreatedAt func() time.Time
 	// DefaultUpdatedAt holds the default value on creation for the "updated_at" field.
@@ -325,6 +333,16 @@ func ByBilled(opts ...sql.OrderTermOption) OrderOption {
 // ByBilledAt orders the results by the billed_at field.
 func ByBilledAt(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldBilledAt, opts...).ToFunc()
+}
+
+// ByReversed orders the results by the reversed field.
+func ByReversed(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldReversed, opts...).ToFunc()
+}
+
+// ByReversedAt orders the results by the reversed_at field.
+func ByReversedAt(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldReversedAt, opts...).ToFunc()
 }
 
 // ByUserDeletedAt orders the results by the user_deleted_at field.

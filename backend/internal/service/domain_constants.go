@@ -101,6 +101,9 @@ func IsCNProvider(platform string) bool {
 // AllowedQuotaPlatforms 是允许设置 user × platform quota 的平台列表（单一权威来源）。
 // ent/schema/user_platform_quota.go 的 Validate 函数独立维护（构建期约束），
 // 若新增平台需同步修改该 schema。
+// 另需注意：user_platform_quotas.platform 上还有一条 DB CHECK 约束
+// （见 migrations/142、157、224），属第三份独立副本，新增平台必须同步新增迁移，
+// 否则注册预填充的多行 INSERT 整条中止 → fail-open → 新用户零条配额记录。
 var AllowedQuotaPlatforms = []string{
 	PlatformAnthropic,
 	PlatformOpenAI,
@@ -110,6 +113,7 @@ var AllowedQuotaPlatforms = []string{
 	PlatformKimi,
 	PlatformZhipu,
 	PlatformDeepseek,
+	PlatformDola,
 }
 
 // AllowedSchedulingThresholdPlatforms 是允许设置账号自动停调阈值的平台列表。

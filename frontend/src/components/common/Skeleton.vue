@@ -1,10 +1,6 @@
 <template>
   <div
-    :class="[
-      'animate-pulse bg-gray-200 dark:bg-dark-700',
-      variant === 'circle' ? 'rounded-full' : 'rounded-lg',
-      customClass
-    ]"
+    :class="[ 'animate-pulse bg-gray-200 dark:bg-dark-700', variant === 'circle' ? 'rounded-full' : 'rounded-lg', customClass ]"
     :style="style"
   ></div>
 </template>

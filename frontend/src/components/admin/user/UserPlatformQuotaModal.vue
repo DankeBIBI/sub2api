@@ -128,7 +128,9 @@ const emit = defineEmits(['close', 'success'])
 const { t } = useI18n()
 const appStore = useAppStore()
 
-const PLATFORMS: PlatformQuotaPlatform[] = ['anthropic', 'openai', 'gemini', 'antigravity', 'grok']
+// 与后端 service.AllowedQuotaPlatforms 逐项一致（曾长期漏掉 kimi/zhipu/deepseek/dola，
+// 导致这些平台在管理端根本没法配限额）。
+const PLATFORMS: PlatformQuotaPlatform[] = ['anthropic', 'openai', 'gemini', 'antigravity', 'grok', 'kimi', 'zhipu', 'deepseek', 'dola']
 
 interface QuotaRow {
   platform: PlatformQuotaPlatform

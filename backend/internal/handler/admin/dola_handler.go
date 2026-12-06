@@ -457,6 +457,82 @@ func (h *DolaHandler) CheckAccount(c *gin.Context) {
 	})
 }
 
+// dolaTaskIDFromPath 从路由参数解析视频任务 id。
+func dolaTaskIDFromPath(c *gin.Context) (string, bool) {
+	raw := strings.TrimSpace(c.Param("task_id"))
+	if raw == "" {
+		response.BadRequest(c, "task id is required")
+		return "", false
+	}
+
+	return raw, true
+}
+
+// ReverseTaskResponse 是冲正（退款）结果。
+type ReverseTaskResponse struct {
+	// TaskID 是被冲正的任务。
+	TaskID string `json:"task_id"`
+	// UserID 是被退款的用户。
+	UserID int64 `json:"user_id"`
+	// RefundedAmount 是实际退回的金额（已含分组倍率，即当初实扣额）。
+	RefundedAmount float64 `json:"refunded_amount"`
+	// NewBalance 是退款后的用户余额。
+	NewBalance float64 `json:"new_balance"`
+	// CompensationLogID 是负成本补偿用量行的 id，可在后台用量列表里核对该行。
+	CompensationLogID int64 `json:"compensation_log_id"`
+	// AlreadyReversed 为 true 表示本次调用没有动钱（此前已冲正过）。
+	AlreadyReversed bool `json:"already_reversed"`
+}
+
+// ReverseTask 冲正一个已计费的 dola 视频任务（全额退款）。
+//
+// POST /admin/dola/videos/{task_id}/reverse
+//
+// 只支持全额冲正，且只能对 completed 且已计费的任务操作；
+// 重复调用是幂等的（由数据库 CAS 保证），第二次起 AlreadyReversed=true。
+//
+// 资金操作，错误分类必须精确：
+//   - 任务不存在 → 404（管理员可能输错了 id）
+//   - 状态不满足/未计费/找不到原计费行 → 409（不是「重试就能好」的错误，
+//     退 400 会诱导客户端改参数重试，退 500 会污染错误告警）
+//   - 其余 → 500
+func (h *DolaHandler) ReverseTask(c *gin.Context) {
+	if h == nil || h.videos == nil {
+		response.Error(c, http.StatusServiceUnavailable, "Dola service not available")
+		return
+	}
+
+	taskID, ok := dolaTaskIDFromPath(c)
+	if !ok {
+		return
+	}
+
+	outcome, err := h.videos.DolaReverseTask(c.Request.Context(), taskID)
+	if err != nil {
+		switch {
+		case errors.Is(err, service.ErrDolaTaskNotFound):
+			response.NotFound(c, "dola video task not found")
+		case errors.Is(err, service.ErrDolaNotReversible),
+			errors.Is(err, service.ErrDolaUsageLogNotFound):
+			// 409：条件不满足，重试无用。
+			response.Error(c, http.StatusConflict, err.Error())
+		default:
+			response.Error(c, http.StatusInternalServerError, err.Error())
+		}
+
+		return
+	}
+
+	response.Success(c, ReverseTaskResponse{
+		TaskID:            outcome.TaskID,
+		UserID:            outcome.UserID,
+		RefundedAmount:    outcome.RefundedAmount,
+		NewBalance:        outcome.NewBalance,
+		CompensationLogID: outcome.CompensationLogID,
+		AlreadyReversed:   outcome.AlreadyReversed,
+	})
+}
+
 // dolaAccountIDFromPath 从路由参数解析账号 id。
 func dolaAccountIDFromPath(c *gin.Context) (int64, bool) {
 	raw := strings.TrimSpace(c.Param("id"))

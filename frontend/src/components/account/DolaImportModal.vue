@@ -7,44 +7,42 @@
     @close="handleClose"
   >
     <form id="dola-import-form" class="space-y-4" @submit.prevent="handleImport">
-      <!-- 说明：多条 = 多账号，语义与 image2api 的批量粘贴一致 -->
+      <!-- 形态对齐 image2api：管理员只贴 cookie，其余全部服务端自动决定 -->
       <div class="rounded-lg bg-gray-50 p-3 text-xs text-gray-600 dark:bg-dark-700/60 dark:text-dark-300">
         {{ t('admin.accounts.dola.importHint') }}
       </div>
 
-      <!-- 粘贴区 -->
+      <!-- 唯一的输入项：Cookie -->
       <div>
         <label for="dola-import-text" class="input-label">
-          {{ t('admin.accounts.dola.importCookieLabel') }}
+          {{ t('admin.accounts.dola.cookie') }}
         </label>
         <textarea
           id="dola-import-text"
           v-model="rawText"
           data-testid="dola-import-text"
-          rows="8"
+          rows="10"
           class="input font-mono text-xs"
           :placeholder="t('admin.accounts.dola.importCookiePlaceholder')"
         ></textarea>
+        <p class="input-hint">{{ t('admin.accounts.dola.importCookieHint') }}</p>
       </div>
 
-      <!-- 识别预览：让管理员在点导入前就看清解析成几个号 -->
+      <!-- 识别结果：让管理员在点导入前就看清会建出几个号 -->
       <div
         v-if="parsedItems.length"
         class="flex flex-wrap items-center gap-2 text-xs"
         data-testid="dola-import-preview"
       >
         <span class="text-emerald-600 dark:text-emerald-400">
-          {{ t('admin.accounts.dola.detectedCount', { count: parsedItems.length }) }}
+          {{ t('admin.accounts.dola.detectedCount', { count: validCount }) }}
         </span>
-        <span
-          v-if="invalidItems.length"
-          class="text-amber-600 dark:text-amber-400"
-        >
-          {{ t('admin.accounts.dola.invalidCount', { count: invalidItems.length }) }}
+        <span v-if="invalidCount" class="text-amber-600 dark:text-amber-400">
+          {{ t('admin.accounts.dola.invalidCount', { count: invalidCount }) }}
         </span>
       </div>
 
-      <!-- 逐条预览：行号 ↔ 账号名 ↔ 脱敏 cookie 前缀，便于核对 -->
+      <!-- 逐条预览：行号 ↔ 脱敏 Cookie，便于核对哪个号是哪一行 -->
       <div
         v-if="parsedItems.length"
         class="max-h-48 overflow-auto rounded-lg border border-gray-200 dark:border-dark-700"
@@ -55,7 +53,6 @@
           >
             <tr>
               <th class="px-3 py-2 font-medium">#</th>
-              <th class="px-3 py-2 font-medium">{{ t('admin.accounts.dola.nameLabel') }}</th>
               <th class="px-3 py-2 font-medium">{{ t('admin.accounts.dola.cookieLabel') }}</th>
             </tr>
           </thead>
@@ -67,9 +64,6 @@
               :class="item.valid ? '' : 'bg-amber-50/60 dark:bg-amber-900/10'"
             >
               <td class="px-3 py-1.5 font-mono text-gray-400">{{ idx + 1 }}</td>
-              <td class="whitespace-nowrap px-3 py-1.5 text-gray-700 dark:text-gray-300">
-                {{ item.previewName }}
-              </td>
               <td class="px-3 py-1.5 font-mono text-gray-500 dark:text-dark-400">
                 <span v-if="item.valid">{{ item.preview }}</span>
                 <span v-else class="text-amber-600 dark:text-amber-400">
@@ -81,64 +75,29 @@
         </table>
       </div>
 
-      <!-- 账号名模板 -->
-      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <div>
-          <label for="dola-import-name" class="input-label">
-            {{ t('admin.accounts.dola.namePrefixLabel') }}
-          </label>
-          <input
-            id="dola-import-name"
-            v-model.trim="form.namePrefix"
-            data-testid="dola-import-name"
-            type="text"
-            class="input"
-            :placeholder="t('admin.accounts.dola.namePrefixPlaceholder')"
-          />
-          <p class="input-hint">{{ t('admin.accounts.dola.namePrefixHint') }}</p>
+      <!-- 服务端自动决定的事项：只做告知，不让管理员填 -->
+      <dl
+        v-if="validCount"
+        class="space-y-1 rounded-lg bg-gray-50 p-3 text-xs text-gray-500 dark:bg-dark-700/60 dark:text-dark-400"
+        data-testid="dola-import-auto"
+      >
+        <div class="flex gap-2">
+          <dt class="shrink-0 font-medium">{{ t('admin.accounts.dola.autoNameLabel') }}</dt>
+          <dd>Dola-1 … Dola-{{ validCount }}</dd>
         </div>
-
-        <div>
-          <label for="dola-import-region" class="input-label">
-            {{ t('admin.accounts.dola.region') }}
-          </label>
-          <input
-            id="dola-import-region"
-            v-model.trim="form.region"
-            data-testid="dola-import-region"
-            type="text"
-            class="input"
-          />
-          <p class="input-hint">{{ t('admin.accounts.dola.regionHint') }}</p>
+        <div class="flex gap-2">
+          <dt class="shrink-0 font-medium">{{ t('admin.accounts.dola.autoRegionLabel') }}</dt>
+          <dd>HK</dd>
         </div>
-      </div>
-
-      <!-- 账号级代理 -->
-      <div>
-        <label for="dola-import-proxy" class="input-label">
-          {{ t('admin.accounts.dola.proxyUrl') }}
-        </label>
-        <input
-          id="dola-import-proxy"
-          v-model.trim="form.proxyUrl"
-          data-testid="dola-import-proxy"
-          type="text"
-          class="input"
-          :placeholder="t('admin.accounts.dola.proxyPlaceholder')"
-        />
-        <p class="input-hint">{{ t('admin.accounts.dola.proxyHint') }}</p>
-      </div>
-
-      <!-- 分组：这些账号统一进同一批分组 -->
-      <GroupSelector
-        v-model="form.groupIds"
-        :groups="groups"
-        platform="dola"
-        data-testid="dola-import-groups"
-      />
-      <p v-if="!hasGroups" class="text-xs text-amber-600 dark:text-amber-400">
-        {{ t('admin.accounts.dola.groupRequired') }}
-      </p>
+        <div class="flex gap-2">
+          <dt class="shrink-0 font-medium">{{ t('admin.accounts.dola.autoGroupLabel') }}</dt>
+          <dd>{{ t('admin.accounts.dola.autoGroupHint') }}</dd>
+        </div>
+        <div class="flex gap-2">
+          <dt class="shrink-0 font-medium">{{ t('admin.accounts.dola.autoDeviceLabel') }}</dt>
+          <dd>{{ t('admin.accounts.dola.autoDeviceHint') }}</dd>
+        </div>
+      </dl>
 
       <!-- 结果明细 -->
       <div
@@ -148,7 +107,11 @@
       >
         <div
           class="text-sm"
-          :class="importResult.failed > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-emerald-600 dark:text-emerald-400'"
+          :class="
+            importResult.failed > 0
+              ? 'text-amber-600 dark:text-amber-400'
+              : 'text-emerald-600 dark:text-emerald-400'
+          "
         >
           {{ t('admin.accounts.dola.importSummary', importResult) }}
         </div>
@@ -180,6 +143,9 @@
             </span>
           </li>
         </ul>
+        <p v-if="importResult.group_name" class="text-xs text-gray-500 dark:text-dark-400">
+          {{ importResult.group_name }}
+        </p>
       </div>
     </form>
 
@@ -198,8 +164,7 @@
           class="btn btn-primary"
           type="submit"
           form="dola-import-form"
-          :disabled="Boolean(disabledReason)"
-          :title="disabledReason"
+          :disabled="validCount === 0"
           data-testid="dola-import-submit"
         >
           {{ submitting ? t('admin.accounts.dola.importing') : t('admin.accounts.dola.doImport') }}
@@ -219,14 +184,12 @@
 </template>
 
 <script setup lang="ts">
-import { computed, reactive, ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import BaseDialog from '@/components/common/BaseDialog.vue'
-import GroupSelector from '@/components/common/GroupSelector.vue'
 import Icon from '@/components/icons/Icon.vue'
 import { importDolaCookie } from '@/api/admin/dola'
 import { parseDolaCookieText, dolaCookiePreview } from '@/utils/dolaImport'
-import type { AdminGroup } from '@/types'
 
 /** 解析出的单条 cookie 预览 */
 interface ParsedDolaItem {
@@ -236,13 +199,10 @@ interface ParsedDolaItem {
   valid: boolean
   /** 脱敏预览 */
   preview: string
-  /** 按序号推算出的账号名，仅供预览 */
-  previewName: string
 }
 
 interface Props {
   show: boolean
-  groups: AdminGroup[]
 }
 
 const props = defineProps<Props>()
@@ -257,50 +217,20 @@ const rawText = ref('')
 const submitting = ref(false)
 const importResult = ref<Awaited<ReturnType<typeof importDolaCookie>> | null>(null)
 
-const form = reactive({
-  namePrefix: '',
-  region: 'HK',
-  proxyUrl: '',
-  groupIds: [] as number[]
-})
-
-/** 名称模板，空则由后端兜底为 "Dola-N" */
-const namePrefix = computed(() => form.namePrefix.trim() || 'Dola')
-
 /** 解析粘贴内容；多条 cookie = 多个账号 */
 const parsedItems = computed<ParsedDolaItem[]>(() =>
-  parseDolaCookieText(rawText.value).map((raw, idx) => ({
+  parseDolaCookieText(rawText.value).map((raw) => ({
     raw,
     valid: isDolaCookie(raw),
-    preview: dolaCookiePreview(raw),
-    previewName: `${namePrefix.value}-${idx + 1}`
+    preview: dolaCookiePreview(raw)
   }))
 )
 
-const invalidItems = computed(() => parsedItems.value.filter((item) => !item.valid))
+/** 合法条数（会被真正创建的账号数） */
+const validCount = computed(() => parsedItems.value.filter((item) => item.valid).length)
 
-const validCount = computed(() => parsedItems.value.length - invalidItems.value.length)
-
-/** 是否有可导入的有效 cookie */
-const canImport = computed(() => !submitting.value && validCount.value > 0)
-
-/** 是否已选分组：账号必须在分组内才会被调度，没分组建出来也用不了。 */
-const hasGroups = computed(() => form.groupIds.length > 0)
-
-/** 导入按钮的禁用原因；为空表示可点。 */
-const disabledReason = computed(() => {
-  if (submitting.value) {
-    return t('admin.accounts.dola.importing')
-  }
-  if (validCount.value === 0) {
-    return t('admin.accounts.dola.credentialsRequired')
-  }
-  if (!hasGroups.value) {
-    return t('admin.accounts.dola.groupRequired')
-  }
-
-  return ''
-})
+/** 非法条数（缺 sessionid / sid_guard，会被跳过） */
+const invalidCount = computed(() => parsedItems.value.length - validCount.value)
 
 /** 解析出一条 cookie 是否为 dola 登录态凭据。 */
 function isDolaCookie(cookie: string): boolean {
@@ -321,9 +251,14 @@ function handleClose(): void {
   emit('close')
 }
 
-/** 提交导入：把有效 cookie 一次性发给后端逐条建号。 */
+/**
+ * 提交导入：把所有合法 cookie 一次性发给后端。
+ *
+ * 只传 cookie —— 名字、区域、代理、分组、设备指纹全部由服务端决定，
+ * 与 image2api 的「只贴 cookie」形态一致。
+ */
 async function handleImport(): Promise<void> {
-  if (!canImport.value || !hasGroups.value) {
+  if (submitting.value || validCount.value === 0) {
     return
   }
 
@@ -332,13 +267,7 @@ async function handleImport(): Promise<void> {
   submitting.value = true
 
   try {
-    importResult.value = await importDolaCookie({
-      cookies,
-      name_prefix: namePrefix.value,
-      region: form.region.trim() || undefined,
-      proxy_url: form.proxyUrl.trim() || undefined,
-      group_ids: form.groupIds
-    })
+    importResult.value = await importDolaCookie({ cookies })
     rawText.value = ''
     emit('imported')
   } catch {
@@ -358,10 +287,6 @@ watch(
 
     rawText.value = ''
     importResult.value = null
-    form.namePrefix = ''
-    form.region = 'HK'
-    form.proxyUrl = ''
-    form.groupIds = []
   }
 )
 </script>

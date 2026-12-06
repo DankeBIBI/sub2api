@@ -201,6 +201,7 @@ func ProvideHandlers(
 	asyncImageHandler *AsyncImageHandler,
 	batchImageHandler *BatchImageHandler,
 	dolaVideoHandler *DolaVideoHandler,
+	userDolaHandler *UserDolaHandler,
 	_ *service.IdempotencyCoordinator,
 	_ *service.IdempotencyCleanupService,
 	_ *service.OpenAIQuotaAutoResetService,
@@ -228,6 +229,7 @@ func ProvideHandlers(
 		AsyncImage:       asyncImageHandler,
 		BatchImage:       batchImageHandler,
 		DolaVideo:        dolaVideoHandler,
+		UserDola:         userDolaHandler,
 	}
 }
 
@@ -255,6 +257,7 @@ var ProviderSet = wire.NewSet(
 	NewAsyncImageHandler,
 	ProvideBatchImageHandler,
 	NewDolaVideoHandler,
+	NewUserDolaHandler,
 
 	// Admin handlers
 	admin.NewDashboardHandler,

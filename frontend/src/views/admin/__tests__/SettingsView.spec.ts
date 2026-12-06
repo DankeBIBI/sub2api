@@ -119,14 +119,29 @@ vi.mock("@/api", () => ({
   },
 }));
 
+/**
+ * useAppStore 在代码库里同时经由 "@/stores" 和 "@/stores/app" 两条路径被导入
+ * （SettingsView 走前者，拆分出来的子卡片如 ModelTiersCard 走后者）。
+ *
+ * vi.mock 按解析后的模块路径生效，只 mock 其中一条，另一条会拿到真实 pinia
+ * store 并抛 "getActivePinia() was called but there was no active Pinia"，
+ * 组件 setup 中断 → 整个视图卡在 loading 分支不渲染 → 整份 spec 全红。
+ * 两条路径必须一起 mock。
+ */
+const makeAppStore = vi.hoisted(() => () => ({
+  showError,
+  showSuccess,
+  showWarning: vi.fn(),
+  showInfo: vi.fn(),
+  fetchPublicSettings,
+}));
+
 vi.mock("@/stores", () => ({
-  useAppStore: () => ({
-    showError,
-    showSuccess,
-    showWarning: vi.fn(),
-    showInfo: vi.fn(),
-    fetchPublicSettings,
-  }),
+  useAppStore: makeAppStore,
+}));
+
+vi.mock("@/stores/app", () => ({
+  useAppStore: makeAppStore,
 }));
 
 vi.mock("@/stores/adminSettings", () => ({

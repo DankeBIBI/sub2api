@@ -517,6 +517,40 @@ func (_u *DolaVideoTaskUpdate) ClearBilledAt() *DolaVideoTaskUpdate {
 	return _u
 }
 
+// SetReversed sets the "reversed" field.
+func (_u *DolaVideoTaskUpdate) SetReversed(v bool) *DolaVideoTaskUpdate {
+	_u.mutation.SetReversed(v)
+	return _u
+}
+
+// SetNillableReversed sets the "reversed" field if the given value is not nil.
+func (_u *DolaVideoTaskUpdate) SetNillableReversed(v *bool) *DolaVideoTaskUpdate {
+	if v != nil {
+		_u.SetReversed(*v)
+	}
+	return _u
+}
+
+// SetReversedAt sets the "reversed_at" field.
+func (_u *DolaVideoTaskUpdate) SetReversedAt(v time.Time) *DolaVideoTaskUpdate {
+	_u.mutation.SetReversedAt(v)
+	return _u
+}
+
+// SetNillableReversedAt sets the "reversed_at" field if the given value is not nil.
+func (_u *DolaVideoTaskUpdate) SetNillableReversedAt(v *time.Time) *DolaVideoTaskUpdate {
+	if v != nil {
+		_u.SetReversedAt(*v)
+	}
+	return _u
+}
+
+// ClearReversedAt clears the value of the "reversed_at" field.
+func (_u *DolaVideoTaskUpdate) ClearReversedAt() *DolaVideoTaskUpdate {
+	_u.mutation.ClearReversedAt()
+	return _u
+}
+
 // SetUserDeletedAt sets the "user_deleted_at" field.
 func (_u *DolaVideoTaskUpdate) SetUserDeletedAt(v time.Time) *DolaVideoTaskUpdate {
 	_u.mutation.SetUserDeletedAt(v)
@@ -800,6 +834,15 @@ func (_u *DolaVideoTaskUpdate) sqlSave(ctx context.Context) (_node int, err erro
 	}
 	if _u.mutation.BilledAtCleared() {
 		_spec.ClearField(dolavideotask.FieldBilledAt, field.TypeTime)
+	}
+	if value, ok := _u.mutation.Reversed(); ok {
+		_spec.SetField(dolavideotask.FieldReversed, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.ReversedAt(); ok {
+		_spec.SetField(dolavideotask.FieldReversedAt, field.TypeTime, value)
+	}
+	if _u.mutation.ReversedAtCleared() {
+		_spec.ClearField(dolavideotask.FieldReversedAt, field.TypeTime)
 	}
 	if value, ok := _u.mutation.UserDeletedAt(); ok {
 		_spec.SetField(dolavideotask.FieldUserDeletedAt, field.TypeTime, value)
@@ -1325,6 +1368,40 @@ func (_u *DolaVideoTaskUpdateOne) ClearBilledAt() *DolaVideoTaskUpdateOne {
 	return _u
 }
 
+// SetReversed sets the "reversed" field.
+func (_u *DolaVideoTaskUpdateOne) SetReversed(v bool) *DolaVideoTaskUpdateOne {
+	_u.mutation.SetReversed(v)
+	return _u
+}
+
+// SetNillableReversed sets the "reversed" field if the given value is not nil.
+func (_u *DolaVideoTaskUpdateOne) SetNillableReversed(v *bool) *DolaVideoTaskUpdateOne {
+	if v != nil {
+		_u.SetReversed(*v)
+	}
+	return _u
+}
+
+// SetReversedAt sets the "reversed_at" field.
+func (_u *DolaVideoTaskUpdateOne) SetReversedAt(v time.Time) *DolaVideoTaskUpdateOne {
+	_u.mutation.SetReversedAt(v)
+	return _u
+}
+
+// SetNillableReversedAt sets the "reversed_at" field if the given value is not nil.
+func (_u *DolaVideoTaskUpdateOne) SetNillableReversedAt(v *time.Time) *DolaVideoTaskUpdateOne {
+	if v != nil {
+		_u.SetReversedAt(*v)
+	}
+	return _u
+}
+
+// ClearReversedAt clears the value of the "reversed_at" field.
+func (_u *DolaVideoTaskUpdateOne) ClearReversedAt() *DolaVideoTaskUpdateOne {
+	_u.mutation.ClearReversedAt()
+	return _u
+}
+
 // SetUserDeletedAt sets the "user_deleted_at" field.
 func (_u *DolaVideoTaskUpdateOne) SetUserDeletedAt(v time.Time) *DolaVideoTaskUpdateOne {
 	_u.mutation.SetUserDeletedAt(v)
@@ -1638,6 +1715,15 @@ func (_u *DolaVideoTaskUpdateOne) sqlSave(ctx context.Context) (_node *DolaVideo
 	}
 	if _u.mutation.BilledAtCleared() {
 		_spec.ClearField(dolavideotask.FieldBilledAt, field.TypeTime)
+	}
+	if value, ok := _u.mutation.Reversed(); ok {
+		_spec.SetField(dolavideotask.FieldReversed, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.ReversedAt(); ok {
+		_spec.SetField(dolavideotask.FieldReversedAt, field.TypeTime, value)
+	}
+	if _u.mutation.ReversedAtCleared() {
+		_spec.ClearField(dolavideotask.FieldReversedAt, field.TypeTime)
 	}
 	if value, ok := _u.mutation.UserDeletedAt(); ok {
 		_spec.SetField(dolavideotask.FieldUserDeletedAt, field.TypeTime, value)

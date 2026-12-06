@@ -10,12 +10,7 @@
       :id="id"
       :aria-label="ariaLabel ?? 'Select option'"
       :aria-describedby="ariaDescribedby"
-      :class="[
-        'select-trigger',
-        isOpen && 'select-trigger-open',
-        error && 'select-trigger-error',
-        disabled && 'select-trigger-disabled'
-      ]"
+      :class="[ 'select-trigger', isOpen && 'select-trigger-open', error && 'select-trigger-error', disabled && 'select-trigger-disabled' ]"
       @keydown.down.prevent="onTriggerKeyDown"
       @keydown.up.prevent="onTriggerKeyDown"
     >
@@ -83,13 +78,7 @@
               :aria-disabled="isOptionDisabled(option)"
               @click.stop="!isOptionDisabled(option) && selectOption(option)"
               @mouseenter="handleOptionMouseEnter(option, index)"
-              :class="[
-                'select-option',
-                isGroupHeaderOption(option) && 'select-option-group',
-                isSelected(option) && 'select-option-selected',
-                isOptionDisabled(option) && !isGroupHeaderOption(option) && 'select-option-disabled',
-                focusedIndex === index && !isGroupHeaderOption(option) && 'select-option-focused'
-              ]"
+              :class="[ 'select-option', isGroupHeaderOption(option) && 'select-option-group', isSelected(option) && 'select-option-selected', isOptionDisabled(option) && !isGroupHeaderOption(option) && 'select-option-disabled', focusedIndex === index && !isGroupHeaderOption(option) && 'select-option-focused' ]"
             >
               <slot name="option" :option="option" :selected="isSelected(option)">
                 <Icon

@@ -345,11 +345,7 @@
             <div v-if="value">
               <span
                 class="text-sm"
-                :class="
-                  isExpiringSoon(value)
-                    ? 'text-orange-600 dark:text-orange-400'
-                    : 'text-gray-700 dark:text-gray-300'
-                "
+                :class=" isExpiringSoon(value) ? 'text-orange-600 dark:text-orange-400' : 'text-gray-700 dark:text-gray-300'"
               >
                 {{ formatDateTimeToMinute(value) }}
               </span>
@@ -369,14 +365,7 @@
 
           <template #cell-status="{ value }">
             <span
-              :class="[
-                'badge',
-                value === 'active'
-                  ? 'badge-success'
-                  : value === 'expired'
-                    ? 'badge-warning'
-                    : 'badge-danger'
-              ]"
+              :class="[ 'badge', value === 'active' ? 'badge-success' : value === 'expired' ? 'badge-warning' : 'badge-danger' ]"
             >
               {{ t(`admin.subscriptions.status.${value}`) }}
             </span>

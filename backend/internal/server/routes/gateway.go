@@ -165,6 +165,25 @@ func RegisterGatewayRoutes(
 			},
 		})
 	}
+	// dolaCapacityHandler 只服务 dola 分组。与上面的视频三件套保持同一套
+	// 平台门禁与 404 形态，避免 openai/grok 的 Key 打到这个路径上拿到
+	// 一个语义不对的 dola 额度响应。
+	//
+	// 定义在函数作用域而不是某个注册分支里：/v1/videos 组与根 /videos 组
+	// 都要用它，各自的注册代码在不同的分支作用域内。
+	dolaCapacityHandler := func(c *gin.Context) {
+		if getGroupPlatform(c) == service.PlatformDola {
+			h.DolaVideo.DolaVideoCapacity(c)
+			return
+		}
+		service.MarkOpsClientBusinessLimited(c, service.OpsClientBusinessLimitedReasonLocalFeatureGate)
+		c.JSON(http.StatusNotFound, gin.H{
+			"error": gin.H{
+				"type":    "not_found_error",
+				"message": "Dola capacity is not available for this platform",
+			},
+		})
+	}
 	videoEditHandler := func(c *gin.Context) {
 		if getGroupPlatform(c) == service.PlatformGrok {
 			h.OpenAIGateway.GrokVideoEdit(c)
@@ -300,6 +319,11 @@ func RegisterGatewayRoutes(
 		gateway.GET("/videos/generations/:request_id", videoStatusHandler)
 		gateway.GET("/videos/edits/:request_id", videoStatusHandler)
 		gateway.GET("/videos/extensions/:request_id", videoStatusHandler)
+		// dola 账号日额度查询。放在 /videos/:request_id 之前只是读起来顺，
+		// 并非必需：gin 的路由树对同级静态段的优先级高于参数段，实测把本行
+		// 挪到通配之后测试依然通过。真正的防线是 dola_capacity_route_test.go，
+		// 它会发真实请求确认请求确实落到本处理器、没被通配吃掉。
+		gateway.GET("/videos/dola/capacity", dolaCapacityHandler)
 		gateway.GET("/videos/:request_id", videoStatusHandler)
 		gateway.GET("/videos/:request_id/content", videoContentHandler)
 
@@ -438,6 +462,9 @@ func RegisterGatewayRoutes(
 	r.GET("/videos/generations/:request_id", bodyLimit, clientRequestID, opsErrorLogger, endpointNorm, gin.HandlerFunc(apiKeyAuth), compositeTarget, requireGroupAnthropic, videoStatusHandler)
 	r.GET("/videos/edits/:request_id", bodyLimit, clientRequestID, opsErrorLogger, endpointNorm, gin.HandlerFunc(apiKeyAuth), compositeTarget, requireGroupAnthropic, videoStatusHandler)
 	r.GET("/videos/extensions/:request_id", bodyLimit, clientRequestID, opsErrorLogger, endpointNorm, gin.HandlerFunc(apiKeyAuth), compositeTarget, requireGroupAnthropic, videoStatusHandler)
+	// 与 /v1 组同理：注册顺序不影响匹配（gin 路由树按静态段优先），
+	// 行为由 dola_capacity_route_test.go 钉住。
+	r.GET("/videos/dola/capacity", bodyLimit, clientRequestID, opsErrorLogger, endpointNorm, gin.HandlerFunc(apiKeyAuth), compositeTarget, requireGroupAnthropic, dolaCapacityHandler)
 	r.GET("/videos/:request_id", bodyLimit, clientRequestID, opsErrorLogger, endpointNorm, gin.HandlerFunc(apiKeyAuth), compositeTarget, requireGroupAnthropic, videoStatusHandler)
 	r.GET("/videos/:request_id/content", bodyLimit, clientRequestID, opsErrorLogger, endpointNorm, gin.HandlerFunc(apiKeyAuth), compositeTarget, requireGroupAnthropic, videoContentHandler)
 
